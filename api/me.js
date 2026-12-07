@@ -34,7 +34,7 @@ module.exports = async (req, res) => {
     const guilds = all
       .filter(g => g.owner || (BigInt(g.permissions || 0) & (ADMIN | MANAGE_GUILD)) !== 0n)
       .filter(g => !bot || bot.has(g.id))
-      .map(g => ({ id: g.id, name: g.name }));
+      .map(g => ({ id: g.id, name: g.name, icon: g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=64` : null }));
     json(res, 200, {
       id: s.id,
       username: s.name,

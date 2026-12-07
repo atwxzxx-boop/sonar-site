@@ -56,7 +56,7 @@ module.exports = async (req, res) => {
     if (a === 'servers' && !b && m === 'GET') {
       const [gs, rec] = await Promise.all([botGuilds(), hgetall('sonar:servers').catch(() => ({}))]);
       const seen = new Set();
-      const rows = gs.map(g => { seen.add(g.id); return { id: g.id, name: g.name, members: g.approximate_member_count || 0, status: (rec[g.id] && rec[g.id].status) || 'approved', erlc: false }; });
+      const rows = gs.map(g => { seen.add(g.id); return { id: g.id, name: g.name, icon: g.icon ? `https://cdn.discordapp.com/icons/${g.id}/${g.icon}.png?size=64` : null, members: g.approximate_member_count || 0, status: (rec[g.id] && rec[g.id].status) || 'approved', erlc: false }; });
       Object.keys(rec).forEach(id => { if (!seen.has(id) && rec[id].status === 'banned') rows.push({ id, name: rec[id].name || id, members: 0, status: 'banned', erlc: false }); });
       return json(res, 200, { servers: rows });
     }

@@ -16,7 +16,7 @@ h1,h3,.brand,.stat b{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}
 .brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;padding:2px 8px 16px}
 .lg{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2a2a2d,#000);border:1px solid var(--line2);display:grid;place-items:center;box-shadow:0 0 22px rgba(255,255,255,.14)}.lg img{width:17px}
 .srv{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;color:inherit;width:100%;font:inherit;text-align:left;cursor:pointer}
-.srv .ic{width:30px;height:30px;border-radius:9px;background:#fff;color:#000;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.srv .ic{overflow:hidden;width:30px;height:30px;border-radius:9px;background:#fff;color:#000;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
 .srv b{display:block;font-size:13px;line-height:1.25}.srv small{color:var(--mut);font-size:12px}.srv svg{margin-left:auto;color:var(--dim)}
 svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .lab{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--dim);padding:18px 12px 8px;text-transform:uppercase}
@@ -25,7 +25,7 @@ svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;str
 .nav a.on{background:var(--act);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
 .nav a.on:before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.7)}
 .me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:14px 8px 0;border-top:1px solid var(--line)}
-.av{width:32px;height:32px;border-radius:50%;background:#26262b;border:1px solid var(--line2);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;background-size:cover}
+.av{width:32px;height:32px;border-radius:50%;background:#26262b;border:1px solid var(--line2);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none;background-size:cover;overflow:hidden}
 .me b{display:block;font-size:13px;line-height:1.2}.me small{color:var(--mut);font-size:12px}
 .main{min-width:0}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:12px;padding:16px 32px;border-bottom:1px solid var(--line);background:rgba(5,5,5,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
@@ -86,6 +86,7 @@ a.brand{color:inherit;text-decoration:none}
 .bad{color:var(--bad)}
 .me .out{margin-left:auto}
 .pk .av{width:40px;height:40px;font-size:15px}
+.gi{width:100%;height:100%;object-fit:cover;display:block}
 </style></head><body class="boot">
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
@@ -213,12 +214,13 @@ function nav(o){side.classList.toggle('open',o);scrim.classList.toggle('on',o)}
 $('burger').onclick=function(){nav(!side.classList.contains('open'))};scrim.onclick=function(){nav(false)};
 $('srv').onclick=function(){location.hash='#servers'};
 function guild(){return(S.me.guilds||[]).filter(function(g){return g.id===S.gid})[0]}
+function gico(g){return g&&g.icon?'<img class="gi" src="'+esc(g.icon)+'" alt="" loading="lazy">':esc(((g&&g.name)||'?').charAt(0).toUpperCase())}
 function botGuilds(){return(S.me.guilds||[]).filter(function(g){return g.has_bot!==false})}
-function drawGuild(){var g=guild();$('srv-ic').textContent=g?(g.name||'?').charAt(0).toUpperCase():'–';$('srv-name').textContent=g?g.name:'No server selected';$('srv-sub').textContent=g?(g.approved===false?'Pending approval':g.approved===true?'Approved':'Tap to switch server'):'Choose a server'}
+function drawGuild(){var g=guild();$('srv-ic').innerHTML=g?gico(g):'–';$('srv-name').textContent=g?g.name:'No server selected';$('srv-sub').textContent=g?(g.approved===false?'Pending approval':g.approved===true?'Approved':'Tap to switch server'):'Choose a server'}
 function pick(id){S.gid=id;S.setFor=null;try{sessionStorage.setItem('sonar_guild',id)}catch(e){}drawGuild();$('save').classList.remove('show');
  if(location.hash==='#overview')route();else location.hash='#overview'}
 function drawPicker(){var all=S.me.guilds||[],inn=botGuilds(),out=all.filter(function(g){return g.has_bot===false});
- var row=function(g,btn){return '<div class="row"><span class="av">'+esc((g.name||'?').charAt(0).toUpperCase())+'</span><div class="t"><b>'+esc(g.name)+'</b><span>'+(g.id===S.gid?'Currently managing':g.approved===false?'Pending approval':'Sonar is in this server')+'</span></div>'+btn+'</div>'};
+ var row=function(g,btn){return '<div class="row"><span class="av">'+gico(g)+'</span><div class="t"><b>'+esc(g.name)+'</b><span>'+(g.id===S.gid?'Currently managing':g.approved===false?'Pending approval':'Sonar is in this server')+'</span></div>'+btn+'</div>'};
  var h=inn.length?inn.map(function(g){return row(g,'<button class="btn p" type="button" data-pick="'+esc(g.id)+'">Manage</button>')}).join(''):'<div class="empty">Sonar isn’t in any server you manage yet.<br><br><a class="btn p" style="display:inline-block;text-decoration:none" href="'+INVITE+'" target="_blank" rel="noopener">Add to Discord</a></div>';
  if(out.length)h+='<div class="ch" style="border-top:1px solid var(--line)"><h3>Add Sonar</h3><p>You manage these, but Sonar isn’t in them yet.</p></div>'+out.map(function(g){return row(g,'<a class="btn" style="text-decoration:none" target="_blank" rel="noopener" href="'+INVITE+'&guild_id='+encodeURIComponent(g.id)+'&disable_guild_select=true">Add Sonar</a>')}).join('');
  $('srv-list').innerHTML=h}
@@ -282,7 +284,7 @@ audit:function(){var el=$('audit');el.innerHTML='<div class="empty">Loading…</
    if(st==='approved'){pill='<span class="pill on2">Approved</span>';acts=b('leave','Leave','','Leave this server?|Sonar will leave '+nm+'.')+b('ban','Ban','d','Ban this server?|Sonar will leave and never rejoin.')}
    else if(st==='pending'){pill='<span class="pill kick">Pending</span>';acts=b('approve','Approve','p')+b('deny','Deny','')}
    else{pill='<span class="pill ban">Banned</span>';acts=b('unban','Unban','')}
-   return '<tr><td>'+nm+'</td><td>'+num(s.members)+'</td><td>'+pill+'</td><td>'+(s.erlc?'Linked':'Not linked')+'</td><td><div class="acts">'+acts+'</div></td></tr>'}).join('')
+   return '<tr><td><span style="display:flex;align-items:center;gap:10px"><span class="av" style="width:28px;height:28px">'+gico(s)+'</span>'+nm+'</span></td><td>'+num(s.members)+'</td><td>'+pill+'</td><td>'+(s.erlc?'Linked':'Not linked')+'</td><td><div class="acts">'+acts+'</div></td></tr>'}).join('')
  }).catch(function(e){if(e!==401)fail(tb,5)})},
 'owner-bans':function(){var tb=$('bans');load(tb,5);
  api('/owner/bans').then(function(d){var r=d.bans||d||[];if(!r.length)return none(tb,5,'No global bans.');
