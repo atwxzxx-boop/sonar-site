@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/auth/discord",  "destination": "/api/auth/discord" },
+    { "source": "/auth/callback", "destination": "/api/auth/callback" },
+    { "source": "/auth/logout",   "destination": "/api/auth/logout" }
+  ]
+}

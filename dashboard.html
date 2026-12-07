@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><title>Sonar Dashboard</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="icon" type="image/png" href="favicon.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="theme-color" content="#050505"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050505;--side:#0a0a0b;--card:#0e0e10;--line:#1f1f23;--line2:#2b2b31;--text:#f4f4f5;--mut:#9a9aa3;--dim:#6b6b74;--hov:rgba(255,255,255,.05);--act:rgba(255,255,255,.08);--ok:#3ddc97;--bad:#ff5d6c;--warn:#f5b84b;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px);background:var(--bg)}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--text);font:14px/1.55 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+body:before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:40}
+h1,h3,.brand,.stat b{font-family:"Plus Jakarta Sans",Inter,system-ui,sans-serif}
+.app{display:grid;grid-template-columns:264px 1fr;min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--side);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:19px;letter-spacing:-.02em;padding:2px 8px 16px}
+.lg{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#2a2a2d,#000);border:1px solid var(--line2);display:grid;place-items:center;box-shadow:0 0 22px rgba(255,255,255,.14)}.lg img{width:17px}
+.srv{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;color:inherit;width:100%;font:inherit;text-align:left;cursor:pointer}
+.srv .ic{width:30px;height:30px;border-radius:9px;background:#fff;color:#000;display:grid;place-items:center;font-weight:800;font-size:13px;flex:none}
+.srv b{display:block;font-size:13px;line-height:1.25}.srv small{color:var(--mut);font-size:12px}.srv svg{margin-left:auto;color:var(--dim)}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lab{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--dim);padding:18px 12px 8px;text-transform:uppercase}
+.nav a{position:relative;display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;color:var(--mut);font-weight:500;transition:.15s;margin-bottom:2px;text-decoration:none}
+.nav a:hover{background:var(--hov);color:var(--text)}
+.nav a.on{background:var(--act);color:#fff;font-weight:600;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.nav a.on:before{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#fff;box-shadow:0 0 12px rgba(255,255,255,.7)}
+.me{margin-top:auto;display:flex;gap:10px;align-items:center;padding:14px 8px 0;border-top:1px solid var(--line)}
+.av{width:32px;height:32px;border-radius:50%;background:#26262b;border:1px solid var(--line2);display:grid;place-items:center;font-weight:700;font-size:12px;flex:none}
+.me b{display:block;font-size:13px;line-height:1.2}.me small{color:var(--mut);font-size:12px}
+.main{min-width:0}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;display:flex;align-items:center;gap:12px;padding:16px 32px;border-bottom:1px solid var(--line);background:rgba(5,5,5,.82);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.crumb{color:var(--mut)}.crumb b{color:var(--text);font-weight:600}
+.burger{display:none;width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--text);place-items:center;cursor:pointer;padding:0}
+.wrap{max-width:960px;margin:0 auto;padding:36px 32px 130px}
+.hd{display:flex;align-items:flex-start;gap:16px;justify-content:space-between;margin-bottom:26px;flex-wrap:wrap}
+h1{font-size:28px;letter-spacing:-.03em;font-weight:800;line-height:1.15}
+.hd p{color:var(--mut);margin-top:6px}
+.tag{font-size:12px;color:var(--mut);border:1px solid var(--line2);border-radius:99px;padding:4px 12px;white-space:nowrap}
+.view{display:none}.view.on{display:block;animation:in .25s}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:18px;overflow:hidden}
+.ch{padding:18px 22px;border-bottom:1px solid var(--line)}.ch h3{font-size:15px;letter-spacing:-.01em}.ch p{color:var(--mut);font-size:13px;margin-top:2px}
+.row{display:flex;align-items:center;gap:18px;padding:16px 22px;border-bottom:1px solid var(--line)}.row:last-child{border:0}
+.row .t{flex:1;min-width:0}.row .t b{font-weight:600;display:block}.row .t span{color:var(--mut);font-size:13px}
+.sw{position:relative;width:42px;height:24px;flex:none}
+.sw input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0;z-index:1}
+.sw i{position:absolute;inset:0;border-radius:99px;background:#26262b;border:1px solid var(--line2);transition:.2s}
+.sw i:after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#8b8b94;transition:.2s}
+.sw input:checked+i{background:#fff;border-color:#fff}.sw input:checked+i:after{transform:translateX(18px);background:#000}
+.sw input:focus-visible+i{outline:2px solid #fff;outline-offset:2px}
+select{appearance:none;-webkit-appearance:none;background:#0a0a0b url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%239a9aa3' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center;border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:10px 36px 10px 14px;font:inherit;min-width:220px;max-width:100%}
+.btn{padding:10px 18px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--text);font:inherit;font-weight:600;cursor:pointer;transition:.15s}
+.btn:hover{background:#17171a}.btn.p{background:#fff;color:#000;border-color:#fff}.btn.p:hover{background:#e6e6e8}.btn.d{color:var(--bad);border-color:rgba(255,93,108,.35)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-bottom:18px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px 20px}
+.stat small{color:var(--mut)}.stat b{display:block;font-size:30px;font-weight:800;letter-spacing:-.03em;margin-top:2px;line-height:1.2}.stat em{font-style:normal;font-size:12px;color:var(--ok)}
+.scroll{overflow-x:auto}.tbl{width:100%;border-collapse:collapse;min-width:620px}
+.tbl th{text-align:left;font-size:12px;color:var(--dim);font-weight:600;padding:12px 22px;border-bottom:1px solid var(--line)}
+.tbl td{padding:14px 22px;border-bottom:1px solid var(--line);color:var(--mut)}.tbl td:nth-child(2){color:var(--text);font-weight:500}.tbl tr:last-child td{border:0}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.ban{background:rgba(255,93,108,.14);color:#ff8b96}.pill.kick{background:rgba(245,184,75,.14);color:#f5c878}.pill.unban{background:rgba(61,220,151,.14);color:#6ee7b0}
+.ok{color:var(--ok)}.wn{color:var(--warn)}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border:1px solid var(--line2);border-radius:99px;font-size:13px;font-weight:500}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok)}
+.log{display:flex;gap:14px;align-items:center;padding:14px 22px;border-bottom:1px solid var(--line)}.log:last-child{border:0}.log span:last-child{margin-left:auto;color:var(--dim);font-size:12px;white-space:nowrap}
+.save{position:fixed;left:calc(50% + 132px);bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,140px);opacity:0;display:flex;align-items:center;gap:14px;padding:12px 12px 12px 20px;background:#141416;border:1px solid var(--line2);border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.7);transition:.3s;z-index:20;white-space:nowrap}
+.save.show{transform:translate(-50%,0);opacity:1}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:25;display:none}.scrim.on{display:block}
+@media(max-width:860px){.app{grid-template-columns:1fr}
+.side{position:fixed;left:0;top:0;bottom:0;width:280px;height:100%;transform:translateX(-100%);transition:.25s;z-index:30;padding-top:calc(20px + env(safe-area-inset-top,0px))}.side.open{transform:none}
+.burger{display:grid}.top{padding:12px 16px}.wrap{padding:26px 16px 130px}h1{font-size:24px}
+.row{flex-wrap:wrap}.save{left:50%;max-width:calc(100% - 24px)}.stats{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.stats{grid-template-columns:1fr}.row select{width:100%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.key{background:#0a0a0b;border:1px solid var(--line2);color:var(--text);border-radius:10px;padding:10px 14px;font:inherit;min-width:240px;max-width:100%}.key:focus{outline:2px solid #fff;outline-offset:1px}
+@media(max-width:480px){.key{width:100%}}
+.btn.s{padding:6px 12px;font-size:13px}.pill.on2{background:rgba(61,220,151,.14);color:#6ee7b0}.acts{display:flex;gap:8px;flex-wrap:wrap}
+textarea.key{width:100%;min-height:110px;resize:vertical;line-height:1.5}.row.col{flex-direction:column;align-items:stretch}.row.col .key{width:100%}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.7);display:none;place-items:center;z-index:50;padding:16px}.modal.on{display:grid}
+.box{background:#111113;border:1px solid var(--line2);border-radius:18px;padding:24px;max-width:400px;width:100%}.box h3{font-size:18px;margin-bottom:6px}.box p{color:var(--mut);margin-bottom:20px}.box div{display:flex;gap:10px;justify-content:flex-end}
+
+[hidden]{display:none!important}
+.boot .app{visibility:hidden}
+.nav a.own,.nav .lab.own{display:none}body.owner .nav a.own{display:flex}body.owner .nav .lab.own{display:block}
+a.brand{color:inherit;text-decoration:none}
+.menu{display:none;margin:-2px 0 8px;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px;max-height:240px;overflow:auto}.menu.on{display:block}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:none;color:var(--mut);font:inherit;cursor:pointer;text-align:left}.menu button:hover,.menu button.on{background:var(--hov);color:var(--text)}
+.menu .ic{width:24px;height:24px;border-radius:7px;background:#fff;color:#000;display:grid;place-items:center;font-weight:800;font-size:12px;flex:none}
+.empty{padding:28px 22px;color:var(--mut);text-align:center;line-height:1.6}
+.bad{color:var(--bad)}
+.me .out{margin-left:auto}
+.av{background-size:cover}
+</style></head><body class="boot">
+<svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></symbol>
+<symbol id="gavel" viewBox="0 0 24 24"><path d="m14 13-8.4 8.4a2 2 0 0 1-2.8-2.8L11 10.5M16 16l6-6M8 8l6-6M9 7l8 8M21 11l-8-8"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></symbol>
+<symbol id="file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 005.7 0l3-3a4 4 0 00-5.7-5.7l-1 1M14 10a4 4 0 00-5.7 0l-3 3a4 4 0 005.7 5.7l1-1"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+<symbol id="ud" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="crown" viewBox="0 0 24 24"><path d="M3 8l4 4 5-7 5 7 4-4-2 11H5z"/></symbol>
+<symbol id="server" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/></symbol>
+<symbol id="ban" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/></symbol>
+<symbol id="mega" viewBox="0 0 24 24"><path d="M4 10v4h3l7 4V6L7 10zM17 9a4 4 0 010 6"/></symbol>
+</defs></svg>
+<div class="scrim" id="scrim"></div>
+<div class="app">
+<aside class="side" id="side">
+<a class="brand" href="index.html" title="Back to the Sonar homepage"><span class="lg"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAN8AAAEACAYAAAAz5qNiAAAhOklEQVR42u2deZxdVZXvv+veqlSlUlVUyMCMjEGgmxZRZghDQAYZ1aeCim0L6AObqRGkeW1oW5AZ8SHdAk+ZGkEECSFAGBKGhEFmkgYSZjAhJCSkKjVX3fX+2Psmty53nuqcc9fv87mffKpyq+rcffb3rGGvvbZgMlVGkuVr9S/3heqGwK7AHsD2wKZAO9AA9AOrgSXA68CTwHMi8nGOv0Pq7zeZ6g261FfMv9ZC0tnZOUlVj1fV21X1PVUd0sI0qKrvqOrNqvp1VW3P8XdNJoMuxcptrar/oapvaWX0qqr+RFU7DEJTVOChyImbDbwkdFuq6uWqulyroxdV9Ygcn8VkCo3VkgpBt6GqTlfVZVp9DajqJaraYgCawgZetq8LhTUVuiZV/YGqvqG11z2qOtkANAUdumInaCFx3cGqOldHV0+q6uZFPlBMpsBBJwVCt5Oq3uozkkHQfFXdKMPnNpkCEdtVwtJtpqoXq+onGjzdlxIDmkyhAE8KSKaMV9WzVfVDDbb+PWwuiSlaLmaqtIj3S9rPqaqOAb4JnAPsGIIx6AUOFpEnbTqYRsPKlWLtMrmY+6nqQxo+PeofGoFWzOZtZK2d5oEu09cJQPv6+nZQ1d8Ds4FpIRyT/YAjzO001fK+lepiJrylmwT8b/+aHPIxmuPdzyGDzzQaMV2hcV0LcBzwL8B2ERmrAWB/EZlvbqdpNJIpubb5JDx4hwAPAddFCDyAMcDXLOYzVRo8LcHFlDTodlDVm4EZwJ4RHbdDgrzuZ25n9Kxdtu8l47pNgFOBk4HxER+/fu96PmWWz1QocFIkeNkymOKhSyxbtqxVVU8FHgfOrQPwAJpwu+YDqQab64H3QjTFZSzUyq11TVU1hku7/wzYrQ7H9YsGn6kU6LJZvHzgJV3MPTx0R9Tx+H7O4DOVAh2lQNfb27tNc3PzWcB3gXF1Ps7tqhoXkWGDzwSVX69LWroJuAXyU4ANbJjX5jXigMFn0FXkZ9IzmE2sK37ewYZ5hBJBBM/gCwZ0pZSErV3nU9WpwPmEswazFuoJostp8AXTxSw0mfL3uHKwb+GqOUyZtTSoF2bw1d7alVv8PBk4HTgJmGDDnFcLDD6zdJIFPMnze1I3tX4bOA+YYsNccLz3jMFnsV2h4GWK6/YH/hU40Ia4KL1n8JmLWYyLmQrd9sDZuO0+TTbMRet+EVll8NWXlcsFXt6lg+7u7k1aWlpOwRU/r29DXZIGgFuCfIEGX23cy0w/lymZMg74PnAmsJUNc1l6AnjW4Is2dJXYSR4fGho6ErfbYFcb5rKlwO9S1vekwHsVKNfJVHpMlw+8pLXbF1eZcpgNc8X0CrCniHQHGT6zfNUBrxDotkkkEucAxwNjbZgrqmszgBe6pIFBlxk4ofCESnod5gRcIuWfseLnauh1b/VWZXHzzfKF1Nplu4l51+t88fO3cEsHO9oQV03XhAE8s3zVjevWrtcNDg5Oa2hoOA/Y34a5qnrNW71Pydx0KlAyy5ffxSwnrtsRl8H8lo11TXSlBy/b/bJsZwg+e1nJlM7OzoltbW2n4ja2TjImaqIXgX3yJFos5guppUv/uUzrdclNrT8DPm881EwJ4FdhyHDWM3yV3kmeWod5IK742eK62usx4O6wWLx6hK/YrT65XMz04udzcNt9bFNr7TUIXCQig2G78IY6hS71aVjsVp9kMmUjXOfnH2HFz6OpWcAjYcxhNNQZdGW3b1i6dOm4DTfc8ATgDGAbm/ujqj7gEhFJUPpSkcEX9LhOVQVXf/l/qM/Oz0HU3XmOANMgX3xDHYBXtrXr7+//oo/rvo6dbxEUdQOXhdHdjBp8xbochXYI29S7l/8ErGfzPVC6XUReqDcXLSzXX0qzoiR0HR6404DNbJ4HTquBvURkYRhjvShYvkpauyR0DcCxuJKwnW2OB1Z/8ODVXXIiCrFdpvW6vXCL5Ifa3A60lgF7iMg7JT6EzfJV2b0sJq7bDjgL+A62qTUM+k0UwAuL5atKMqWzs3PSuHHjTo3FYidjm1rDoje91VtB6YXxZvlq+HBIj+uacX0wzwW2tfkcKl3pwSPs4AXZ8lXCzcwU1x3ioZtq8zh0ehXYW0Q6o2D1gmj5qgXdzh66Y7FNrWHVFR68yEgCfi2lVqekL5L/EGi3+RtaPQ/sKyI9UbF6EIxSKSHDxtQ8lk4yfC0eusSyZctaVfUUXNfiMw28UEuByz14RAW80bZ8lbR0yeLnBuBo72LuYvM2EnoKOEBE+gj50kIQYr5K7DrItF43FVf8bIvk0bJ6l3nwIqeGAIBXbufnHXG9ML8JNNt8zanFwNu4bG8YxuoxYGaeh7YafLVzMZPQbQycgusQ1mFc5dQC4Ne4PieDuNN7tgv4NQ8DF4vIABHtstcQMPDyQrdixYr2CRMmnIDbcbC1cZVTHwC/Aa5L9rNcuXLl5uPHjw9D24tZwEMFuKUGXwExXanlYGuP0cKt052DJVPyqRP4PXCViLzrvxcDEuPHj59G8HuJ9g0ODl48ZsyY4SjfpIYqg6clgJoprtsN177hcOMqpwaBu3A9LF9KgU6AhC+t+0EIPsedY8aMmRfVWK+S8FXiCK2M0PX29m41ZsyYM3CntbYaWzk1x0M3O2U8R3gQQ0NDhzU0NOwRAqt9aT3csIYqQSdF/FwmSzeedcdobWRc5dRbwEXvvvvurVtuuWVfirVLVUJVx+K2TgW9B80tIvJKnjlWt/BJHtCyNaEtZJE8jmtSdB6wk3GV10L855o1a65oa2tblsXapd6nbwB7BvwzfQJcVcD7tB7hSz9et9Djdgspft4N+DfcIrkdXZZdQ8BfvIv5fB7oAHTVqlUduLXQoOtGEVkc9VivFPgkB4TluJifY13x8zhjK39cBzwkIpoHurWTtaOj4wfA3wX8sy0Hrqmnm1lqzFcJ6No9cKcBmxtXOfWyT0L8yS86U2DsllDVDX3sHHT9TkTerherVwx8hR6vW2jx8zE+rvuCcZVTS4GrVq9efX1HR8fKIqBLvU8nAZ8L+Of8EPhtPYFXDHyVWq/bG3d23WHGVU71ADfhziF4p4C4LtP9UlXdDJc1Drp+IyJL6u0mV2Od7zPQ9fX1bdvU1PRT4HisQ1g+PQj8QkTmFWnpMulUYOMgf9hEIrEoFovdUG9Wr1z4Cil+ngj8GPgJdjxyPi3EJVNu92fNlZPxVVXdFtd1O9BS1UtF5JN6vOGxCoE3Yif5ggULxqjq94C5wL8beDn1N++K7ysit3jwYkW6mZmsxBnAhIB/9ufi8fhteayeuZ0ZBihT64fk8cjnAQcYVzm1Glf8fHVKXFeJ6hNV1S8A3w3BGFySco56qfmGyMNXyNLBPwA/xVVSNBpbWTUI3Inbq/ZyCcmUnCGU//dfCH4t7OPAPfVq9QqBr9Djkc8ATsQ2tRYy4S4UkQcrDN1aCzEwMLAn8LWAj0MCuDRlzbLurF6xbmf6el0zcAKuWdEWxlVOLcYtkt8iIr1lupia4b4ooHfccUe8sbHxZwS/RcQjwAP1bPVyffBspWTJuO4gH9ftZ1zl1DLc4vG1IrK8AtZO88R6h3tXLh7gMRkCDk/b+lR3Vi+b5ZMcLuZOuJ3kFtflVg9wc39//xXNzc2LKuRi5gOvCZc1jQd8bB70lq+uwcsEn2SBbjJwOm7NzuK63IDM8nHd/CKgK3aXSCYdQfC3DA34WG/YpspI+LKB9w3gAmB7G66ceh64CLhbRBJFxHVa5hM/GX+fHoL46S+4pFNdx3rp8H0GPF+dciGuSiJmbGXVEuAK4HoRWV1kMqVc9yr581OBoLeH6PZWL1+nA60n+DJ1CtsJuAH4krGVfTIlEombYrHYxSLyXglxXSUn2TdD8IC8TUSes2mTPeZTf5zWncBWNjwZlQDuBS6Jx+PzRxm6pF7FVcysF9AxWwlcVoC7qfU0kVInjfojtWZbfJdVTwKXAPf5uK6UDGYlJ5imPDW3Aw7BteHYPWAgXioiP80Dn9bbZEpOnmSq+o+4U35MI7UQt0j+RxHpLzKuq+YE+8zvU1XBFT3s51/7+K9HK8GxBNhdRD4w+LLD9yPgWuNshD4FrsZt9lxRBnTVnlxZf7eqduCSMYcBB+HOoa9lfDhdRC4wlzMzfHR1dU1ubW19GtjSeFurWQMDA+c3NTW9WCZ0tZpYef+GqrZ6l/RI76JuU2WL+CGwq4gsNauX/ab8RE1JfayqJy9YsGBMCnTxlFesgJeM0quYe96uqgeq6tWq+kaVxvLcDF5WydccOcvnF2gfBvYyY8dfgRP9Vh9hZKmWFvi0DsJTXIsEsQNXHXM0cCCVyXS/1QW7t69z1yWgYzVqasCd07azcedczZQ9dslC8tQChLBMlqIOrPHHh80CZqnqJO+aHuETNtuWeA2XG3j5Ld+PWde2rd414CfhTV1dXU+0t7evSPm/WIGTKOiTquDr82dm7I47HepAYEqBse8zuHPUewy+3PD9DrcR1jRS7+N60Nzf09Pz+Lhx41Jb28UjAGGxyZo275oeg8ucbpblrX3AoSIy18DLD99jwL42FDm1BHc++IwMIMbyuKSRgtCDOAmYBnwbt47YkfLfvxaR0w28wuB7CyslK0YfAo8Cd61Zs+aptra2j9NArFgiJCSu6eeBLycSiQNisZgAp/kCc1tWKAC+dwl+O/Gg6h3cueF3A08nzz0vAMTIWcNMc8vgyw/f08BuNhRl601cXewM4Jk0ECVgkzF1024hWVw18KoD363AcTYUFdVbuLXT+4F5KaVpQQGxWPiKvT6L9QpQA247iqmy2tq/TgY+VNW5wAO9vb2Pt7S0fMDIthG5GhHXwpUsBsB812cWr0jLtzeuoc0YG46qazluW9K9vb29j7a0tLxXYIwY1gls0OWBrw2YT/BPLo2aVgBP4Fr9PZqy5SZKIBp8+dwIVf0FcL4Nx6hpGTAPuAt4TEQ+LBBENehCDl9fX9+UpqamZ7C2gEHQEu+azsgAYtCypgZfufB563cF7swFU3D0kbeIM4G5IvJuASCqARgy+Lq7uzduaWl5EttQG1R94i3ivcDDKR3TggyiAVgIfN76HYvr42Kt4IOtlbii7xkexL8FLEYsdv3Q4PMAng1cjHUUDouWeRDv6u7ufqK1tXVpAEA06EqBD2BoaOjMeDx+IdBkQxQqfYhrx353T0/P/LTdF6OVrDEQC4RvraugqkfiGp1ua8MUWhDn4TYHPykib48yiAZhBtiy+uaqugHuAI5/BDaw4QqtlgMvAPd5F3VhymEu2dxTrRKAFgtmeALm6v24FfA93ObJKTZsoVaXB3Em7nTY19KO7CoHRIOq0vClQNgBHIxrJXAAMNmGMNTqBp7Glbg9ICJvkr3ouxjIDMISYr7C/Qd3rsP+wFHA3uaWhl6rfYx4DzC7wAX9fKAZhNWALwOI++I6Ie8NbGJDG2qt9BZxVn9//8PNzc1vFACiWcPRgC8NxI1xO+OPwB3aaP1hwm8Rn8Mt6D8iIv9TgGtq1nA04EsDcZIH8Rhc30frFRNuJZM19+F617xaZrJGDb4ayIO4v3dNDwA2srkcaq0BXsHVmj7oQRzKAaJBOFrwpYG4gQfwKA+kZU3DrR7gRe+azgTeyGMR1SAsH76yF0xVdZMUizjVQAy9kssX9+Kqa94UEYsRqwRfxQYsLWu6r7mmoVcn8BRwbwWypmrwZf55zfH7ygFxL1yyZh9gY5vLoQfxWWCGB/G1MkCMBIxSw99V8mB513Q/HyPuiy3oRwHE5PLFwyKyMA+IkbSGMkq/r1wQp3kQ9wEm2lwOtVYDzwN/wTUafj0lRoTisqahAlJG+feXm6zZHDjIx4j7AONtLofeIj6DL/qePn36mxdccEGiRBC13uFL/1sVjw1TQNzCW8TDcCVuk2wuhx7EecPDw/fF4/GHCgAxdDBKgP9+Oa5pMlnzVdzyxWY2lyNhEWfhDqN5IwqVNRKSh0E5IE7Gnah6BG5hfwuby6FWt48R78ftR1woIoMlgqgGX+1AnORd0mNw2VOziOFWH77EbXBw8P558+a9vP/++5da4lZzGIPeoUyqNVCquqF3SY/GLV/YOmK41cu6WtP7pk+f/koZyZqagBim9oDVXEfcEFfi9lVvEQ3EaLim93r39LU8PWtGJT6MQm/OSpe4TcYtWxxmMWJkQHzKgzgbWFxAsibb/FGDr7jPU45FHI9L1hwKfAXYxuZyqLUGlzW9H7cNapGIDOQBsWrJmih3pa40iO245YsjcQv7W9tcDn2M+AJu+eIBYEGJIKrBV3uLuAfwNR8r2uEy4dYA8BKusmbm3LlzXy0ha6oGXw3jQw/iJFy29BgPoiVrwm8RXwLuHRgYmDVmzJhXSqg1VYOvtM9dbtZ0P1zR91RsP2IUYsRngbtx7RQXpf1/rJy4sN5PIqr28sVUXLLmAGxBP+xaDTyGy5o+lON8RC10DtkxYKWPgRYB4gRcsuYruGTNNjb2odZK4AkP4iMZGgwXNF9sApQ/DkVZR5813d27pgdjyxdh1yfAfOCunp6e2SnHsuVN8hl8lR2LYkHswK0jHovra7qF3YZQ60Pc7vzrROSlLPNKDb7qu+HFgjgZt3yRbJVh64jhVRdwG3BRiksq6XPD4KtNLFwsiBOBXXC1pgcC29stCaXeB84VkdvS5pXBV0P4KhEjHo5L2GxL7rPWTcFSArgQmJ5SUyqAGnyjB2HRMKpqm3dNj8C1zJhiIIZGlwNnpy7YG3yjD1+pILbiDqH5Km4tcTu7XYHXWSJyhcEXXABLcU2TFvFY3PKF1ZoGU2uAaSLyjMEXbABLBXFiCohTDcTAaTZwuIgMGXzhgbAUECd5EA/HFX1va7dw1DUMHCYisw2+OrCGHsTxwJdZt3zxeSxZM1q6TUSOM/jKB1AD4r6Xkqw5EjjEW0SbC7XTR8AXbMDD53pWGsQ2XDvFI3HriBYjVl8J4FCDL1rQlQvi+qwr+j7IQKyqfmrwRRe6ckGcgEvWHInbj2i1ppXVjQZfcfCVfQx2SEGcCOzKutOgdrBpUbbmGHzFWb1MEzZW6qQOKYjrAV/AVdUcCOwEjLGpUrReNvgKh09V9VBgZ9zmyZdFZFXae6XOQBwL7Mi6vqY7Ay02bQrSqwZfYfBpX1/ftk1NTfNw5/4N4zZOzsM1YJ0jIn/LA2JYYSzo2p977rnGXXbZJQni0d46mkU0t7Ms+FRVBbgJ+E6W930EzAH+3NXV9Xh7e/vyHG5p5EFU1TGDg4NfbmxsPBr4OrZDP5Ms4VKI1VPVvYBHC3ySv+2t4Z+BZ0WkOyQgShnXk/X9XV1dk1tbW78KfA+3nhi3qQXAmQZffvBiwJ9whcrFagGuw9WMxYsXvzhlypT+AMeIlWyjqBmsYQy43VvCetcwMM3gywPfwMDAPo2NjQ+XGb8MeBCT5wI8LyJ9FQJRiwCoVPDKeUCoh6/Bw3esTS8+wMrLck9EH+vdiWsFXykNAK97CGevWLHi2UmTJnWVCWKyvrTUOlMpE7ycDWNVdW/gPFxG1Iq5XXezkwy+HHGPqu4LPET1snbDwBu4PV4zgL+KyJoyYkQt0wJWCtYEQG9v79bNzc1nAycAzTa91j58DxSRJxtsLDJP4jlz5jQA51DddHkcVy2yA3Aa8Kqq3ufjxJdFpCcLiNkqbWrxMJV80Pl+pD/0n2lTm04jNBO3TmzbSLJZvcHBwaMaGhruGiU3aRh42bumM4CXRKQ/zS3VUR6jdIurqtoMfAs4GytBy6QVwH4istDgyxK3qGoLbt1u1wBc1xDwiofwnpROyLW+f9mKBpJx3cE+rptqUymjBoF/EpGbR+HeBR68tYkOVT1Jg6k1qnq/qh61aNGiprTrrvYrlvJaO3H6+/t3VtX/VtUBNWXTgKqelj7fjL40q9fZ2Tmxra1tPsHvd/INEbmzBk9RyZJM2aq5ufl04B+BVptCWbUSOFNEbkwfU0u4pE2utra2H4YAvOX9Lias5dikJ1NOBzax6ZNTTwGnichfM801gy8lflHVjYFTQnCt1zaLLK6y1ZO0ZEoj8A1cBngnmy459SlwFXCViKzOdp/qHb70ATmZ4KfG3wf+s4rgSYZkyn7Av+Ja1JtyJFUSicSdsVjsQhFZkO8emeVbZ/U2A04MwbVeJiJLa+Ribo9bNvg2tkieT3OAC+Px+MM5Hu4GX5aB+TGwUcCv+SXgD1WwepIG3SbAqcBJwPrGVU69BvwKuD1tLTavzPI5q7eVTyKEwep1VRG6Vlz28kxsD14+LQP+L/BbEVlZygOxXuFLH6TTcDvUg6xngLsqZPXSkymCO3bsPFwzXVN2DQD/DVwiIq+ljGe24vKsD/2GOgdPVXUn4PtBt87A5SLSW4W47ku4ZMpRWNVFPj00NDR0YWNj49wM0BUFXj1avkwDdQ7QHuSLTiSYH4sxowyrlwm6jYEzfFzXblzl1KvAxcCfGhsbB8qwdiPeW9cx3+Dg4H4Ef2e1xmJc4YP5csBLupht3tJbXJdfHwFXA/+VFteV2nJD6zXmS3c3G3yME/QOW3Nx21DKsfCqqnFcV7FzcKcVmbKrG7ixr6/v8rFjx75daejM8q1r+hpkDfnAfqDAm/8Z6PyTZo9EgvNjMQ61uC6vZgG/FJH5WaCrCHh1C98777zTjFs8DnpLg5m4nfT5rNtnwkQP3Vbe0n0vFrNF8jz6K2697h4RGU4Z36qAV2rwHgWX85vAHwN+zWtwGy+fJ3sT3mzQteLWLc/CdpLn02Lgyo8//vjmDTbYINnCo9wjAAp6f71ZPvUT8+wQXOvNRYCXHtf9DNjFuMqplcC13d3d17S2ti6tkItZ1PvrAb4Rgzk8PHxcPB4P+sRcAVxZoHeSABgYGNgTOBe3WG7Krn7gtv7+/kuam5tfywFdVcGrN8unnZ2dk+Lx+FkhuNb/J27LkOR4kAynxHVnA98FxhlbOfUwcKGIzEkbz3K6dZf6M5GHL9NG2SkBv+aPGbllKL0fZwLQ1atXT2hvbz8Rt6l1A+Mqpxb6ZModWTLHNYWOLIFllGO9TQnHRtlbROQdRvZKSQI4PGfOnLiqHt/e3v4ocJGBl1NLgfOBfUXkliCBF3XLl176cyrBb3vwaX9//3UZrF7SxdwN+DfgMOMqp3pwW6+uFJE3s8R1owJcPcA34snW19c3hXBsGbq9ubn59RSrNwzomjVrNho7duxZuJ321qwou4ZxLRZ/JSLP5kim6GhCVy8xnwI0NjaeAUwIwdP6+pSvh5YvX942fvz4432SaBtjK6fmAReJyKwUWGIVAKlqzYmjGPNJWrC3cywWOz4E1/309OnTXwBYsGBBg6p+feLEiY/E4/FrDbycehv40ZIlSw4WkftYl5zKtFAeGPAgmhUu6dUstwLHheC6z8dtW5mGy2B+xbjKqU+A/wKuFpFlQXcx6w0+9UdTPUQ4mv+8iSsp+3vs9NZc6sed83dpWoewQGQw6xm+1LP1YsA9wOE2XyOjB3DJlMcqDF3NwYNoJVzS08gHm+sWGT0HXALc5XccZMtXaNCBiyJ8I8B7//33x+KKi607W7j1Hq7z8+/TOj8Har2u3t3O9CTL8cAtNndDq0+B63Dt1peEOa6LOnzp4HUATwB/Z3M4dBoC7gAuFpFXckAXOhcz6jEfAMPDw9+Px+MGXvj0JK59wwMVtnSBBC8Kli/d6m2EO5bpczaXQ6NFwGW4zcN9UXUxo2z5koP8YwMvNFoBXAtck7JIHqsQQBqGAQiz5Rth9Xp7e7dubm5+iuC3fa939QO3+bju9XqydJGN+fwRxQZesPUI8B8iMreeoQu75ct03sLjwHo2vwOp/2HdTvLUztuhqcM0y5ddZxt4gdRS4BrcMVqrzNqF3/KlW709vTtjTWGDo17g5v7+/suam5vTz46XeocuCpYv2afyHAMvUHoAt173pFm6aMGXfhOnYf1MgqIXfFyXq/jZoIuA5VNVbcaKp4OgTMXPod9xYPDltnpfA6ba3B81rcQVP1+do/jZLF3ELJ+uWrWqw8d6ptqrF3fIzOUistDiuujDN+LGdnR0nIBrt2CqrWbiKlNyJVPMxSzRlQv6NaqqTsYVT29lLNRMz7Lu7LpEBa2d1vOghtHtPNHAq5neA67AJVO6/Pcsg1kn8I2wet3d3Zvidi6Yqqs1uAa+V4rI+xbXmeWjpaXlRwT/vIUwS3Ed3y7K027dXMw6iPlSe3BuATyNncpTLT0HXJgS11nxcx1bvvSbfoqBV7W47krgBhHJdiZ5KSAZdCG2fKlWb1tv9da3W1YxdQI34DqEWVxnli/rQ+FUA69iGgbu9nHdCxWEzoCLiOVLt3rPAOPtdpWtp3Bnks80S2eWr5AHwkkGXtl6E7ded5OIdGeJ6ww6s3wjrN6GuCycLS+UpmW4DmHXisjHWaAz8MzyZbyxRxh4JakX1y7/UhFZbC6mwVfUzfVHfNnxXsXrAR/XPVFh6Ay8OrF8AB3Al+wWFaxCjtEyS2fwFaTtgMl2i/LqfdxO8htEpLOCcZ1BV+fwNdotyqou3CL5FSLygcV1Bl8ltbndnoxK4Iqffykizxt0Bl81ZBUtmeO6XwIzUoqfpUIQGXgG31o12e1Zqw9xi+TX5Sl+NugMvopo0G4PPcAfcM2K3s7hYmLQGXyV1Cd1fF8Ut173CxF5qoJxnQFn8OXX8PDwO/F4vB7vyUvARcCfbb3O4BsVJRKJRfF4fJD6WW5Y6uO660XkU7N20VdgN9Oq6vrAK0S/tnMN8Hsf171n0NWPYgG+tlW4fXxR1gzgIBH5Zw+e+Hti4Bl8o2iSRRR4MKLj/ixwDHCMiDydA7piQVIDz9zOSrmeG+EWljeOyHi/iWtWdGPKplY7XMQsXyCt31Lg5giM8wpcZcpUEfmtBy/d2pVitczSmeWr6PVoyr+o6ma43iNhTLz0ALcCl4nIoiyWzqydWb5gPhB8xf4lIRzbmbhkykkevExxnVk7U7Clqs2q+rCGQy+r6v/y58WnWrpYyktKeJnM7Rw1ALcHHgE2CuglfgRcjWtW9GkFkynmYpoCAeDhqtoVMEvXq6rXq+p2ae58zKydKWoAftdP+NHWsKreo6p7pXkSBp0p0gB+Z5Qt4NOqetTPf/7zWA5rZ9CZIgvgoar6QY2he1dVT1XV1hzWzqAz1QWAn1fV2TWA7tPh4eHLVHVjg85kWgdgs6qer6qfVAG6QVX9k6rukgZdueCZTJGC8B9U9WZVXVMB6PpV9V5VnZb2Z8QsncmUHcKdVfVXqvq6t1zFWLnFqvprVd0jA3TlvEymz0giDGErsDPwRVwD3s2BScB6/nN3Ah8DHwALce0bXk7p+lyJ8bHFcVNW/X/lT2XBXzYkHwAAAABJRU5ErkJggg==" alt=""></span>Sonar</a>
+<button class="srv" type="button" id="srv" title="Switch server"><span class="ic" id="srv-ic">…</span><span><b id="srv-name">Loading…</b><small id="srv-sub">&nbsp;</small></span><svg class="i"><use href="#ud"/></svg></button>
+<div class="menu" id="menu"></div>
+<nav class="nav">
+<div class="lab">Server</div>
+<a href="#overview"><svg class="i"><use href="#grid"/></svg>Overview</a>
+<div class="lab">Bot</div>
+<a href="#moderation"><svg class="i"><use href="#gavel"/></svg>Moderation</a>
+<a href="#protection"><svg class="i"><use href="#shield"/></svg>Auto protection</a>
+<a href="#logging"><svg class="i"><use href="#file"/></svg>Logging</a>
+<div class="lab">Connections</div>
+<a href="#erlc"><svg class="i"><use href="#link"/></svg>ERLC link</a>
+<a href="#audit"><svg class="i"><use href="#clock"/></svg>Audit log</a>
+<div class="lab own">Owner</div>
+<a class="own" href="#owner-overview"><svg class="i"><use href="#crown"/></svg>Bot control</a>
+<a class="own" href="#owner-servers"><svg class="i"><use href="#server"/></svg>All servers</a>
+<a class="own" href="#owner-bans"><svg class="i"><use href="#ban"/></svg>Global bans</a>
+<a class="own" href="#owner-broadcast"><svg class="i"><use href="#mega"/></svg>Broadcast</a>
+</nav>
+<div class="me"><span class="av" id="me-av">?</span><span><b id="me-name">…</b><small id="me-role">&nbsp;</small></span><button class="btn s out" type="button" id="out">Log out</button></div>
+</aside>
+<main class="main">
+<div class="top"><button class="burger" id="burger" aria-label="Menu"><svg class="i"><use href="#menu"/></svg></button><div class="crumb"><span id="pre"></span><b id="crumb">Overview</b></div></div>
+<div class="wrap">
+
+<section class="view" id="v-noguild"><div class="hd"><div><h1>No servers yet</h1><p>You don’t manage any server that has Sonar.</p></div></div>
+<div class="card"><div class="empty">Add Sonar to a Discord server you manage, then come back and refresh this page.<br><br><a class="btn p" style="display:inline-block;text-decoration:none" href="https://discord.com/oauth2/authorize?client_id=1574085883735580743&permissions=8&scope=bot%20applications.commands" target="_blank" rel="noopener">Add to Discord</a></div></div></section>
+
+<section class="view" id="v-overview"><div class="hd"><div><h1>Overview</h1><p>See how Sonar is protecting your server.</p></div></div>
+<div class="stats"><div class="stat"><small>Bans synced (7d)</small><b id="s-bans">–</b></div><div class="stat"><small>Kicks synced (7d)</small><b id="s-kicks">–</b></div><div class="stat"><small>Verified members</small><b id="s-ver">–</b></div><div class="stat"><small>ERLC link</small><b style="font-size:20px;padding-top:8px" id="s-erlc">–</b></div></div>
+<div class="card"><div class="ch"><h3>Recent actions</h3><p>The latest moderation actions Sonar handled.</p></div><div class="scroll"><table class="tbl"><thead><tr><th>Action</th><th>User</th><th>Moderator</th><th>Reason</th><th>When</th><th>In-game</th></tr></thead><tbody id="recent"></tbody></table></div></div></section>
+
+<section class="view" id="v-moderation"><div class="hd"><div><h1>Moderation</h1><p>Choose which Discord actions are copied to your ERLC server.</p></div></div>
+<div class="card"><div class="ch"><h3>Sync</h3><p>Actions taken in Discord are repeated in-game.</p></div>
+<div class="row"><div class="t"><b>Ban sync</b><span>Banning someone in Discord bans them in-game.</span></div><label class="sw"><input type="checkbox" data-k="sync_bans"><i></i></label></div>
+<div class="row"><div class="t"><b>Kick sync</b><span>Kicking someone in Discord kicks them in-game.</span></div><label class="sw"><input type="checkbox" data-k="sync_kicks"><i></i></label></div>
+<div class="row"><div class="t"><b>Unban sync</b><span>Unbanning someone in Discord unbans them in-game.</span></div><label class="sw"><input type="checkbox" data-k="sync_unbans"><i></i></label></div></div></section>
+
+<section class="view" id="v-protection"><div class="hd"><div><h1>Auto protection</h1><p>Sonar watches your ERLC server and acts on abuse within seconds.</p></div></div>
+<div class="card"><div class="ch"><h3>In-game protection</h3><p>Staff are never actioned by these rules.</p></div>
+<div class="row"><div class="t"><b>Mass command abuse</b><span>Ban players who run commands on large groups.</span></div><label class="sw"><input type="checkbox" data-k="auto_mass"><i></i></label></div>
+<div class="row"><div class="t"><b>Blocked usernames</b><span>Ban players whose names match your blocked list.</span></div><label class="sw"><input type="checkbox" data-k="auto_names"><i></i></label></div>
+<div class="row"><div class="t"><b>Kill-spam exploits</b><span>Ban players caught exploiting kill spam.</span></div><label class="sw"><input type="checkbox" data-k="auto_kill"><i></i></label></div></div></section>
+
+<section class="view" id="v-logging"><div class="hd"><div><h1>Logging</h1><p>Decide where Sonar posts what it does.</p></div></div>
+<div class="card"><div class="ch"><h3>Log channel</h3><p>Sync results are posted here.</p></div>
+<div class="row"><div class="t"><b>Channel</b><span>Pick a channel your staff can see.</span></div><select data-k="log_channel_id" id="log-ch"></select></div>
+<div class="row"><div class="t"><b>Post sync results</b><span>Show whether each action reached the game.</span></div><label class="sw"><input type="checkbox" data-k="log_sync"><i></i></label></div>
+<div class="row"><div class="t"><b>Post errors</b><span>Tell staff when something fails.</span></div><label class="sw"><input type="checkbox" data-k="log_errors"><i></i></label></div></div></section>
+
+<section class="view" id="v-erlc"><div class="hd"><div><h1>ERLC link</h1><p>Connect Sonar to your ERLC private server.</p></div></div>
+<div class="card"><div class="ch"><h3>Connection</h3><p>Your server key is encrypted and never shown here.</p></div>
+<div class="row"><div class="t"><b id="erlc-name">Loading…</b><span id="erlc-by">&nbsp;</span></div><span id="erlc-chip"></span></div>
+<div class="row" id="erlc-manage" hidden><div class="t"><b>Manage the link</b><span>Reconnect with a new key, or remove it completely.</span></div><button class="btn" type="button" id="reconn">Reconnect</button><button class="btn d" type="button" data-act="unlink" data-ask="Unlink this server?|Sonar will stop syncing with your ERLC server until you link it again.">Unlink</button></div></div>
+<div class="card"><div class="ch"><h3 id="erlc-h">Link your ERLC server</h3><p>Paste your ERLC server key. Sonar checks it, then stores it encrypted.</p></div>
+<div class="row"><div class="t"><b>Server key</b><span>Find it in ERLC under Settings, then API.</span></div><input class="key" id="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste server key"><button class="btn p" type="button" id="link">Link server</button></div></div></section>
+
+<section class="view" id="v-audit"><div class="hd"><div><h1>Audit log</h1><p>Every change made from this dashboard.</p></div></div>
+<div class="card" id="audit"></div></section>
+
+<section class="view" id="v-owner-overview"><div class="hd"><div><h1>Bot control</h1><p>Run Sonar across every server from one place.</p></div><span class="tag">Owner only</span></div>
+<div class="stats"><div class="stat"><small>Servers</small><b id="o-servers">–</b></div><div class="stat"><small>Members protected</small><b id="o-members">–</b></div><div class="stat"><small>Ping</small><b id="o-ping">–</b></div><div class="stat"><small>Uptime</small><b id="o-up">–</b></div></div>
+<div class="card"><div class="ch"><h3>Controls</h3><p>These change the live bot for everyone.</p></div>
+<div class="row"><div class="t"><b>Maintenance mode</b><span>Commands reply that Sonar is under maintenance.</span></div><label class="sw"><input type="checkbox" data-o="maintenance"><i></i></label></div>
+<div class="row"><div class="t"><b>Bot status text</b><span>Shown under Sonar in the member list.</span></div><select data-o="presence" id="presence"></select></div>
+<div class="row"><div class="t"><b>Sync slash commands</b><span>Push the latest commands to every server.</span></div><button class="btn" type="button" data-act="sync" data-ask="Sync commands?|Sonar will update commands in every server.">Sync now</button></div>
+<div class="row"><div class="t"><b>Restart bot</b><span>Sonar goes offline for a few seconds.</span></div><button class="btn d" type="button" data-act="restart" data-ask="Restart Sonar?|The bot will go offline for a few seconds.">Restart</button></div></div></section>
+
+<section class="view" id="v-owner-servers"><div class="hd"><div><h1>All servers</h1><p>Approve, remove or block any server Sonar is in.</p></div><span class="tag">Owner only</span></div>
+<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>Server</th><th>Members</th><th>Status</th><th>ERLC</th><th>Actions</th></tr></thead><tbody id="servers"></tbody></table></div></div></section>
+
+<section class="view" id="v-owner-bans"><div class="hd"><div><h1>Global bans</h1><p>Ban someone in every server and every linked ERLC server.</p></div><span class="tag">Owner only</span></div>
+<div class="card"><div class="ch"><h3>Add a global ban</h3><p>Use a Discord ID. A Roblox ID is optional.</p></div>
+<div class="row"><input class="key" id="ban-id" placeholder="Discord user ID" inputmode="numeric" autocomplete="off"><input class="key" id="ban-reason" placeholder="Reason" style="flex:1"><button class="btn p" type="button" data-act="addban" data-ask="Add global ban?|This bans them everywhere Sonar is.">Add ban</button></div></div>
+<div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>User</th><th>Reason</th><th>Added by</th><th>When</th><th></th></tr></thead><tbody id="bans"></tbody></table></div></div></section>
+
+<section class="view" id="v-owner-broadcast"><div class="hd"><div><h1>Broadcast</h1><p>Send an announcement to every server that has Sonar.</p></div><span class="tag">Owner only</span></div>
+<div class="card"><div class="row col"><div class="t"><b>Message</b><span>Posted in each server’s updates channel.</span></div><textarea class="key" id="bc" placeholder="Write your announcement…"></textarea>
+<div class="acts"><button class="btn p" type="button" data-act="broadcast" data-ask="Send to every server?|This posts in every server that has Sonar and can’t be undone.">Send announcement</button></div></div></div></section>
+</div></main></div>
+<div class="modal" id="modal"><div class="box"><h3 id="mt"></h3><p id="mp"></p><div><button class="btn" type="button" id="no">Cancel</button><button class="btn p" type="button" id="yes">Confirm</button></div></div></div>
+<div class="save" id="save"><span id="msg">You have unsaved changes</span><button class="btn" type="button" id="reset">Reset</button><button class="btn p" type="button" id="go">Save changes</button></div>
+<script>
+(function(){
+/* ---------- Config: endpoints this page talks to (see README in the reply) ---------- */
+var API='/api',LOGIN='login.html';
+var GUILD_VIEWS=['overview','moderation','protection','logging','erlc','audit'];
+var OWNER_VIEWS=['owner-overview','owner-servers','owner-bans','owner-broadcast'];
+var T={overview:'Overview',moderation:'Moderation',protection:'Auto protection',logging:'Logging',erlc:'ERLC link',audit:'Audit log','owner-overview':'Bot control','owner-servers':'All servers','owner-bans':'Global bans','owner-broadcast':'Broadcast'};
+var S={me:null,gid:null,owner:false,setFor:null,view:null};
+function $(i){return document.getElementById(i)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(n){return typeof n==='number'?n.toLocaleString():esc(n)}
+function ago(v){if(!v)return '';var d=new Date(v);if(isNaN(d)||String(v).indexOf('T')<0&&String(v).indexOf('-')<0)return esc(v);var s=Math.max(0,(Date.now()-d)/1000);
+ if(s<60)return 'Just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' hr ago';if(s<172800)return 'Yesterday';return Math.floor(s/86400)+' days ago'}
+function toLogin(){location.replace(LOGIN+'?next='+encodeURIComponent('dashboard.html'+location.hash))}
+function api(path,o){o=o||{};o.credentials='same-origin';o.headers={'Content-Type':'application/json'};if(o.body&&typeof o.body!=='string')o.body=JSON.stringify(o.body);
+ return fetch(API+path,o).then(function(r){if(r.status===401){toLogin();throw 401}if(!r.ok)throw r.status;return r.status===204?null:r.json().catch(function(){return null})})}
+function fail(el,cols){el.innerHTML='<tr><td colspan="'+(cols||1)+'" class="bad">Couldn’t load this. Refresh to try again.</td></tr>'}
+function load(el,cols){el.innerHTML='<tr><td colspan="'+(cols||1)+'">Loading…</td></tr>'}
+function none(el,cols,t){el.innerHTML='<tr><td colspan="'+cols+'">'+t+'</td></tr>'}
+
+/* ---------- Sidebar, menu, mobile nav ---------- */
+var side=$('side'),scrim=$('scrim'),menu=$('menu');
+function nav(o){side.classList.toggle('open',o);scrim.classList.toggle('on',o)}
+$('burger').onclick=function(){nav(!side.classList.contains('open'))};scrim.onclick=function(){nav(false)};
+$('srv').onclick=function(){menu.classList.toggle('on')};
+function guild(){return(S.me.guilds||[]).filter(function(g){return g.id===S.gid})[0]}
+function drawGuild(){var g=guild();$('srv-ic').textContent=g?(g.name||'?').charAt(0).toUpperCase():'–';$('srv-name').textContent=g?g.name:'No server';$('srv-sub').textContent=g?(g.approved===false?'Pending approval':g.approved===true?'Approved':'You manage this server'):'Add Sonar to a server';
+ menu.innerHTML=(S.me.guilds||[]).map(function(x){return '<button type="button" data-g="'+esc(x.id)+'"'+(x.id===S.gid?' class="on"':'')+'><span class="ic">'+esc((x.name||'?').charAt(0).toUpperCase())+'</span>'+esc(x.name)+'</button>'}).join('')||'<div class="empty" style="padding:12px">No servers</div>'}
+menu.addEventListener('click',function(e){var b=e.target.closest('[data-g]');if(!b)return;setGuild(b.dataset.g);menu.classList.remove('on')});
+function setGuild(id){if(id===S.gid)return;S.gid=id;S.setFor=null;try{localStorage.setItem('sonar_guild',id)}catch(e){}drawGuild();$('save').classList.remove('show');route()}
+$('out').onclick=function(){fetch('/auth/logout',{method:'POST',credentials:'same-origin'}).finally(function(){location.replace(LOGIN)})};
+
+/* ---------- Router ---------- */
+function route(){if(!S.me)return;var h=(location.hash||'#overview').slice(1);
+ if(GUILD_VIEWS.indexOf(h)<0&&!(S.owner&&OWNER_VIEWS.indexOf(h)>=0))h='overview';
+ var show=(GUILD_VIEWS.indexOf(h)>=0&&!S.gid)?'noguild':h;
+ [].forEach.call(document.querySelectorAll('.view'),function(v){v.classList.toggle('on',v.id==='v-'+show)});
+ [].forEach.call(document.querySelectorAll('.nav a'),function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+h)});
+ $('crumb').textContent=T[h];var g=guild();$('pre').textContent=OWNER_VIEWS.indexOf(h)>=0?'Owner / ':(g?g.name+' / ':'');
+ nav(false);scrollTo(0,0);S.view=h;if(show!=='noguild')LOAD[h]&&LOAD[h]()}
+addEventListener('hashchange',route);
+
+/* ---------- Save bar (guild settings = data-k, owner settings = data-o) ---------- */
+var bar=$('save'),msg=$('msg'),go=$('go'),rs=$('reset');
+function fields(){return[].slice.call(document.querySelectorAll('[data-k],[data-o]'))}
+function val(e){return e.type==='checkbox'?e.checked:e.value}
+function key(e){return e.dataset.k||e.dataset.o}
+function setVal(e,v){if(e.type==='checkbox')e.checked=!!v;else e.value=v==null?'':v;e._b=val(e)}
+function dirty(){return fields().some(function(e){return e._b!==undefined&&val(e)!==e._b})}
+function check(){msg.textContent='You have unsaved changes';go.hidden=rs.hidden=false;bar.classList.toggle('show',dirty())}
+document.addEventListener('change',function(e){if(e.target.matches('[data-k],[data-o]'))check()});
+rs.onclick=function(){fields().forEach(function(e){if(e._b!==undefined)setVal(e,e._b)});bar.classList.remove('show')};
+function flash(t,bad){msg.textContent=t;go.hidden=rs.hidden=true;bar.classList.add('show');setTimeout(function(){if(!dirty())bar.classList.remove('show')},bad?3000:1600)}
+go.onclick=function(){var g={},o={},hasG=0,hasO=0;
+ fields().forEach(function(e){if(e._b===undefined||val(e)===e._b)return;if(e.dataset.k){g[e.dataset.k]=val(e);hasG=1}else{o[e.dataset.o]=val(e);hasO=1}});
+ if(!hasG&&!hasO)return;go.disabled=true;var jobs=[];
+ if(hasG)jobs.push(api('/guilds/'+S.gid+'/settings',{method:'POST',body:g}));
+ if(hasO)jobs.push(api('/owner/settings',{method:'POST',body:o}));
+ Promise.all(jobs).then(function(){fields().forEach(function(e){if(e._b!==undefined)e._b=val(e)});flash('Saved ✓')}).catch(function(e){if(e!==401)msg.textContent='Couldn’t save. Try again.'}).then(function(){go.disabled=false})};
+
+/* ---------- Loaders (one per page) ---------- */
+var LOAD={
+overview:function(){var tb=$('recent');load(tb,6);
+ api('/guilds/'+S.gid+'/overview').then(function(d){var s=d.stats||{};$('s-bans').innerHTML=num(s.bans);$('s-kicks').innerHTML=num(s.kicks);$('s-ver').innerHTML=num(s.verified);
+  $('s-erlc').innerHTML=s.erlc_linked?'<span class="chip"><i class="dot"></i>Connected</span>':'<span class="chip">Not linked</span>';
+  var r=d.recent||[];if(!r.length)return none(tb,6,'No actions yet. They’ll show up here once Sonar handles a ban or kick.');
+  tb.innerHTML=r.map(function(x){var a=String(x.action||'').toLowerCase(),st=String(x.ingame||'').toLowerCase();
+   var cls=st==='synced'?'ok':st==='failed'?'bad':'wn',lab=st==='synced'?'Synced':st==='failed'?'Failed':st==='skipped'?'Skipped (staff)':esc(x.ingame||'—');
+   return '<tr><td><span class="pill '+(a==='ban'||a==='kick'||a==='unban'?a:'kick')+'">'+esc(a.charAt(0).toUpperCase()+a.slice(1))+'</span></td><td>'+esc(x.user)+'</td><td>'+esc(x.moderator)+'</td><td>'+esc(x.reason)+'</td><td>'+ago(x.at)+'</td><td class="'+cls+'">'+lab+'</td></tr>'}).join('')
+ }).catch(function(e){if(e!==401)fail(tb,6)})},
+settings:function(){if(S.setFor===S.gid)return;
+ api('/guilds/'+S.gid+'/settings').then(function(d){var ch=$('log-ch');ch.innerHTML=(d.channels||[]).map(function(c){return '<option value="'+esc(c.id)+'">#'+esc(c.name)+'</option>'}).join('');
+  [].forEach.call(document.querySelectorAll('[data-k]'),function(e){setVal(e,d.settings?d.settings[e.dataset.k]:d[e.dataset.k])});S.setFor=S.gid;bar.classList.remove('show')
+ }).catch(function(e){if(e!==401)flash('Couldn’t load settings. Refresh to try again.',1)})},
+erlc:function(){api('/guilds/'+S.gid+'/erlc').then(function(d){$('erlc-name').textContent=d.linked?d.name:'No server linked';$('erlc-by').textContent=d.linked?'Linked by '+d.linked_by:'Link one below to start syncing.';
+  $('erlc-chip').innerHTML=d.linked?'<span class="chip"><i class="dot"></i>Connected</span>':'<span class="chip">Not linked</span>';$('erlc-manage').hidden=!d.linked;$('erlc-h').textContent=d.linked?'Link a different server':'Link your ERLC server'
+ }).catch(function(e){if(e!==401)$('erlc-name').textContent='Couldn’t load the link status'})},
+audit:function(){var el=$('audit');el.innerHTML='<div class="empty">Loading…</div>';
+ api('/guilds/'+S.gid+'/audit').then(function(d){var r=d.entries||d||[];if(!r.length){el.innerHTML='<div class="empty">No changes yet.</div>';return}
+  el.innerHTML=r.map(function(x){return '<div class="log"><span class="av">'+esc(String(x.actor||'?').charAt(0).toUpperCase())+'</span><span><b>'+esc(x.actor)+'</b> '+esc(x.text)+'</span><span>'+ago(x.at)+'</span></div>'}).join('')
+ }).catch(function(e){if(e!==401)el.innerHTML='<div class="empty bad">Couldn’t load the audit log.</div>'})},
+'owner-overview':function(){api('/owner/overview').then(function(d){$('o-servers').innerHTML=num(d.servers);$('o-members').innerHTML=num(d.members);$('o-ping').textContent=d.ping!=null?d.ping+' ms':'–';$('o-up').textContent=d.uptime||'–';
+  $('presence').innerHTML=(d.presences||[]).map(function(p){return '<option>'+esc(p)+'</option>'}).join('');setVal(document.querySelector('[data-o="maintenance"]'),d.maintenance);setVal($('presence'),d.presence)
+ }).catch(function(e){if(e!==401)flash('Couldn’t load bot info.',1)})},
+'owner-servers':function(){var tb=$('servers');load(tb,5);
+ api('/owner/servers').then(function(d){var r=d.servers||d||[];if(!r.length)return none(tb,5,'Sonar isn’t in any servers yet.');
+  tb.innerHTML=r.map(function(s){var st=s.status,id=esc(s.id),nm=esc(s.name),b=function(op,l,x,ask){return '<button class="btn s'+(x?' '+x:'')+'" type="button" data-act="srv" data-op="'+op+'" data-id="'+id+'"'+(ask?' data-ask="'+ask+'"':'')+'>'+l+'</button>'},acts,pill;
+   if(st==='approved'){pill='<span class="pill on2">Approved</span>';acts=b('leave','Leave','','Leave this server?|Sonar will leave '+nm+'.')+b('ban','Ban','d','Ban this server?|Sonar will leave and never rejoin.')}
+   else if(st==='pending'){pill='<span class="pill kick">Pending</span>';acts=b('approve','Approve','p')+b('deny','Deny','')}
+   else{pill='<span class="pill ban">Banned</span>';acts=b('unban','Unban','')}
+   return '<tr><td>'+nm+'</td><td>'+num(s.members)+'</td><td>'+pill+'</td><td>'+(s.erlc?'Linked':'Not linked')+'</td><td><div class="acts">'+acts+'</div></td></tr>'}).join('')
+ }).catch(function(e){if(e!==401)fail(tb,5)})},
+'owner-bans':function(){var tb=$('bans');load(tb,5);
+ api('/owner/bans').then(function(d){var r=d.bans||d||[];if(!r.length)return none(tb,5,'No global bans.');
+  tb.innerHTML=r.map(function(x){return '<tr><td>'+esc(x.user)+'</td><td>'+esc(x.reason)+'</td><td>'+esc(x.added_by)+'</td><td>'+ago(x.at)+'</td><td><button class="btn s" type="button" data-act="rmban" data-id="'+esc(x.id)+'" data-ask="Remove this ban?|They can rejoin every server.">Remove</button></td></tr>'}).join('')
+ }).catch(function(e){if(e!==401)fail(tb,5)})}
+};
+LOAD.moderation=LOAD.protection=LOAD.logging=LOAD.settings;
+
+/* ---------- Actions (buttons with data-act) ---------- */
+var DO={
+srv:function(b){var l={leave:'Left server ✓',ban:'Server banned ✓',approve:'Server approved ✓',deny:'Server denied ✓',unban:'Server unbanned ✓'};
+ return api('/owner/servers/'+encodeURIComponent(b.dataset.id)+'/'+b.dataset.op,{method:'POST'}).then(function(){LOAD['owner-servers']();return l[b.dataset.op]})},
+addban:function(){var i=$('ban-id').value.trim(),r=$('ban-reason').value.trim();if(!/^\d{15,22}$/.test(i)){$('ban-id').focus();return Promise.reject('Enter a valid Discord user ID')}
+ return api('/owner/bans',{method:'POST',body:{discord_id:i,reason:r}}).then(function(){$('ban-id').value=$('ban-reason').value='';LOAD['owner-bans']();return 'Global ban added ✓'})},
+rmban:function(b){return api('/owner/bans/'+encodeURIComponent(b.dataset.id),{method:'DELETE'}).then(function(){LOAD['owner-bans']();return 'Ban removed ✓'})},
+sync:function(){return api('/owner/sync-commands',{method:'POST'}).then(function(){return 'Commands synced ✓'})},
+restart:function(){return api('/owner/restart',{method:'POST'}).then(function(){return 'Restarting…'})},
+broadcast:function(){var m=$('bc').value.trim();if(!m){$('bc').focus();return Promise.reject('Write a message first')}
+ return api('/owner/broadcast',{method:'POST',body:{message:m}}).then(function(){$('bc').value='';return 'Announcement sent ✓'})},
+unlink:function(){return api('/guilds/'+S.gid+'/erlc',{method:'DELETE'}).then(function(){LOAD.erlc();return 'Server unlinked ✓'})}
+};
+var mo=$('modal'),pend=null;
+function run(fn,b){fn(b).then(function(t){flash(t)}).catch(function(e){if(e===401)return;flash(typeof e==='string'?e:'Something went wrong. Try again.',1)})}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-act]');if(!b)return;var f=DO[b.dataset.act];if(!f)return;
+ if(b.dataset.ask){var a=b.dataset.ask.split('|');$('mt').textContent=a[0];$('mp').textContent=a[1];pend=function(){run(f,b)};mo.classList.add('on')}else run(f,b)});
+$('no').onclick=function(){mo.classList.remove('on');pend=null};
+$('yes').onclick=function(){mo.classList.remove('on');if(pend)pend();pend=null};
+var ki=$('key'),kb=$('link');
+$('reconn').onclick=function(){ki.focus();ki.scrollIntoView({block:'center'})};
+kb.onclick=function(){var k=ki.value.trim();if(!k){ki.focus();return}kb.disabled=true;kb.textContent='Checking…';
+ api('/guilds/'+S.gid+'/erlc',{method:'POST',body:{key:k}}).then(function(){ki.value='';kb.textContent='Linked ✓';LOAD.erlc()}).catch(function(e){if(e!==401){kb.textContent='Invalid key';}})
+  .then(function(){setTimeout(function(){kb.textContent='Link server';kb.disabled=false},1600)})};
+
+/* ---------- Boot: require a logged-in session, then load the real account ---------- */
+api('/me').then(function(me){S.me=me;S.owner=!!me.is_owner;
+ document.body.classList.toggle('owner',S.owner);
+ $('me-name').textContent=me.username||'You';$('me-role').textContent=S.owner?'Bot owner':'Server staff';
+ var av=$('me-av');if(me.avatar_url){av.style.background='url("'+me.avatar_url.replace(/"/g,'')+'") center/cover'; av.textContent=''}else av.textContent=String(me.username||'?').charAt(0).toUpperCase();
+ var gs=me.guilds||[],saved=null;try{saved=localStorage.getItem('sonar_guild')}catch(e){}
+ var want=new URLSearchParams(location.search).get('guild')||saved;
+ S.gid=(gs.filter(function(g){return g.id===want})[0]||gs[0]||{}).id||null;
+ document.body.classList.remove('boot');drawGuild();route()
+}).catch(function(e){if(e!==401){document.body.classList.remove('boot');document.querySelector('.wrap').innerHTML='<div class="card"><div class="empty">Couldn’t reach Sonar right now. <a href="status.html" style="text-decoration:underline">Check status</a> or refresh to try again.</div></div>'}});
+})();
+</script></body></html>
