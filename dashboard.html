@@ -201,7 +201,7 @@ function ago(v){if(!v)return '';var d=new Date(v);if(isNaN(d)||String(v).indexOf
  if(s<60)return 'Just now';if(s<3600)return Math.floor(s/60)+' min ago';if(s<86400)return Math.floor(s/3600)+' hr ago';if(s<172800)return 'Yesterday';return Math.floor(s/86400)+' days ago'}
 function toLogin(){location.replace(LOGIN+'?next='+encodeURIComponent('dashboard.html'+location.hash))}
 function api(path,o){o=o||{};o.credentials='same-origin';o.headers={'Content-Type':'application/json'};if(o.body&&typeof o.body!=='string')o.body=JSON.stringify(o.body);
- return fetch(API+path,o).then(function(r){if(r.status===401){toLogin();throw 401}if(!r.ok)throw r.status;return r.status===204?null:r.json().catch(function(){return null})})}
+ return fetch(API+path,o).then(function(r){if(r.status===401){toLogin();throw 401}if(!r.ok)return r.json().catch(function(){return null}).then(function(j){throw j&&j.message?String(j.message):r.status});return r.status===204?null:r.json().catch(function(){return null})})}
 function fail(el,cols){el.innerHTML='<tr><td colspan="'+(cols||1)+'" class="bad">Couldn’t load this. Refresh to try again.</td></tr>'}
 function load(el,cols){el.innerHTML='<tr><td colspan="'+(cols||1)+'">Loading…</td></tr>'}
 function none(el,cols,t){el.innerHTML='<tr><td colspan="'+cols+'">'+t+'</td></tr>'}
@@ -296,12 +296,12 @@ var DO={
 srv:function(b){var l={leave:'Left server ✓',ban:'Server banned ✓',approve:'Server approved ✓',deny:'Server denied ✓',unban:'Server unbanned ✓'};
  return api('/owner/servers/'+encodeURIComponent(b.dataset.id)+'/'+b.dataset.op,{method:'POST'}).then(function(){LOAD['owner-servers']();return l[b.dataset.op]})},
 addban:function(){var i=$('ban-id').value.trim(),r=$('ban-reason').value.trim();if(!/^\d{15,22}$/.test(i)){$('ban-id').focus();return Promise.reject('Enter a valid Discord user ID')}
- return api('/owner/bans',{method:'POST',body:{discord_id:i,reason:r}}).then(function(){$('ban-id').value=$('ban-reason').value='';LOAD['owner-bans']();return 'Global ban added ✓'})},
+ return api('/owner/bans',{method:'POST',body:{discord_id:i,reason:r}}).then(function(r){$('ban-id').value=$('ban-reason').value='';LOAD['owner-bans']();return r&&r.total!=null?'Banned in '+r.banned+' of '+r.total+' servers ✓':'Global ban added ✓'})},
 rmban:function(b){return api('/owner/bans/'+encodeURIComponent(b.dataset.id),{method:'DELETE'}).then(function(){LOAD['owner-bans']();return 'Ban removed ✓'})},
 sync:function(){return api('/owner/sync-commands',{method:'POST'}).then(function(){return 'Commands synced ✓'})},
 restart:function(){return api('/owner/restart',{method:'POST'}).then(function(){return 'Restarting…'})},
 broadcast:function(){var m=$('bc').value.trim();if(!m){$('bc').focus();return Promise.reject('Write a message first')}
- return api('/owner/broadcast',{method:'POST',body:{message:m}}).then(function(){$('bc').value='';return 'Announcement sent ✓'})},
+ return api('/owner/broadcast',{method:'POST',body:{message:m}}).then(function(r){$('bc').value='';return r&&r.total!=null?'Sent to '+r.sent+' of '+r.total+' servers ✓':'Announcement sent ✓'})},
 unlink:function(){return api('/guilds/'+S.gid+'/erlc',{method:'DELETE'}).then(function(){LOAD.erlc();return 'Server unlinked ✓'})}
 };
 var mo=$('modal'),pend=null;
