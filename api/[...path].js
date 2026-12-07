@@ -1,126 +1,124 @@
-// All /api/owner/* routes (owner only). One file so it counts as one Vercel function.
-//   GET  /api/owner/overview            POST /api/owner/settings
-//   GET  /api/owner/servers             POST /api/owner/servers/:id/{leave|ban|approve|deny|unban}
-//   GET  /api/owner/bans                POST /api/owner/bans        DELETE /api/owner/bans/:id
-//   POST /api/owner/broadcast           POST /api/owner/sync-commands    POST /api/owner/restart
-const { json, requireOwner, bot, botGuilds, pool, kv, hgetall, botApi } = require('../_lib/owner');
-
-const PRESENCES = ['Watching over your servers', 'Protecting ERLC servers', 'Running /help'];
+// All /api/guilds/:id/* routes, for people who manage a server that has Sonar.
+//   GET  /api/guilds/:id/overview
+//   GET  /api/guilds/:id/settings      POST /api/guilds/:id/settings
+//   GET  /api/guilds/:id/erlc          POST /api/guilds/:id/erlc {key}     DELETE /api/guilds/:id/erlc
+//   GET  /api/guilds/:id/audit
+const { json, bot, kv } = require('../_lib/owner');
+const { getSession, origin, seal } = require('../_lib/session');
+const D = 'https://discord.com/api/v10';
+const ADMIN = 0x8n, MANAGE_GUILD = 0x20n;
 const ID = /^\d{15,22}$/;
+
+const DEF = { sync_bans: true, sync_kicks: true, sync_unbans: true, auto_mass: false, auto_names: false, auto_kill: false, log_channel_id: '', log_sync: true, log_errors: true };
+const LABEL = { sync_bans: 'ban sync', sync_kicks: 'kick sync', sync_unbans: 'unban sync', auto_mass: 'mass command protection', auto_names: 'blocked usernames', auto_kill: 'kill-spam protection', log_channel_id: 'the log channel', log_sync: 'sync result posts', log_errors: 'error posts' };
 const MSG = {
   no_store: 'Storage isn’t set up yet. Add Upstash Redis in your Vercel project (Storage tab).',
   store_failed: 'Couldn’t reach storage. Try again.',
-  no_bot_token: 'DISCORD_BOT_TOKEN isn’t set in Vercel.',
-  no_bot_api: 'The bot control API isn’t connected yet (BOT_API_URL).',
-  bot_api_failed: 'The bot didn’t respond.'
+  no_bot_token: 'DISCORD_BOT_TOKEN isn’t set in Vercel.'
 };
 
-async function readCfg() { try { const v = await kv('HGET', 'sonar:settings', 'owner'); return v ? JSON.parse(v) : {}; } catch (e) { return {}; } }
-const setServer = (id, status, name) => kv('HSET', 'sonar:servers', id, JSON.stringify({ status, name: name || '' }));
-
-async function pickChannel(g) {
-  const chs = (await bot('GET', `/guilds/${g.id}/channels`)).filter(c => c.type === 0 || c.type === 5);
-  const named = chs.find(c => /sonar|update|announce/i.test(c.name));
-  if (named) return named.id;
-  const info = await bot('GET', '/guilds/' + g.id);
-  return info.system_channel_id || (chs[0] && chs[0].id);
+const key = gid => 'sonar:guild:' + gid;
+const parse = v => { try { return v ? JSON.parse(v) : null; } catch (e) { return null; } };
+async function readSettings(gid) { return Object.assign({}, DEF, parse(await kv('HGET', key(gid), 'settings')) || {}); }
+async function channels(gid) {
+  const c = await bot('GET', `/guilds/${gid}/channels`);
+  return c.filter(x => x.type === 0 || x.type === 5).sort((a, b) => a.position - b.position).map(x => ({ id: x.id, name: x.name }));
+}
+async function audit(gid, actor, text) {
+  try { await kv('LPUSH', 'sonar:audit:' + gid, JSON.stringify({ actor, text, at: new Date().toISOString() })); await kv('LTRIM', 'sonar:audit:' + gid, 0, 99); } catch (e) {}
 }
 
 module.exports = async (req, res) => {
-  const me = requireOwner(req, res); if (!me) return;
-  const parts = new URL(req.url, 'http://x').pathname.replace(/^\/api\/owner\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-  const [a, b, c] = parts, m = req.method;
+  const s = getSession(req);
+  if (!s) return json(res, 401, { error: 'not_logged_in' });
+  const o = req.headers.origin;
+  if (req.method !== 'GET' && o && o !== origin(req)) return json(res, 403, { message: 'Blocked: request came from another site.' });
+
+  const parts = new URL(req.url, 'http://x').pathname.replace(/^\/api\/guilds\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  const [gid, section] = parts, m = req.method;
+  if (!ID.test(gid || '') || !section) return json(res, 404, {});
   let body = req.body; if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } } body = body || {};
 
   try {
-    /* ---------- Bot control ---------- */
-    if (a === 'overview' && m === 'GET') {
-      const gs = await botGuilds(), cfg = await readCfg();
-      let st = {}; try { st = await botApi('GET', '/status'); } catch (e) {}
-      return json(res, 200, {
-        servers: gs.length, members: gs.reduce((n, g) => n + (g.approximate_member_count || 0), 0),
-        ping: st.ping != null ? st.ping : null, uptime: st.uptime || null,
-        maintenance: !!cfg.maintenance, presence: cfg.presence || PRESENCES[0], presences: PRESENCES
-      });
+    // 1) The caller must manage this server (the bot owner can open any server)
+    if (!process.env.OWNER_ID || s.id !== process.env.OWNER_ID) {
+      const gr = await fetch(D + '/users/@me/guilds', { headers: { Authorization: 'Bearer ' + s.t } });
+      if (gr.status === 401) return json(res, 401, { error: 'expired' });
+      if (!gr.ok) return json(res, 502, { message: 'Couldn’t check your servers with Discord. Try again.' });
+      const g = (await gr.json()).find(x => x.id === gid);
+      if (!g || !(g.owner || (BigInt(g.permissions || 0) & (ADMIN | MANAGE_GUILD)) !== 0n)) return json(res, 403, { message: 'You can’t manage that server.' });
     }
-    if (a === 'settings' && m === 'POST') {
-      const cfg = await readCfg();
-      if ('maintenance' in body) cfg.maintenance = !!body.maintenance;
-      if ('presence' in body) { if (!PRESENCES.includes(body.presence)) return json(res, 400, { message: 'Unknown status text.' }); cfg.presence = body.presence; }
-      await kv('HSET', 'sonar:settings', 'owner', JSON.stringify(cfg));
-      return json(res, 200, { ok: true });
-    }
-    if ((a === 'sync-commands' || a === 'restart') && m === 'POST') { await botApi('POST', '/' + a); return json(res, 200, { ok: true }); }
+    // 2) Sonar must be in it
+    try { await bot('GET', '/guilds/' + gid); }
+    catch (e) { if (e.discord === 404 || e.discord === 403) return json(res, 403, { message: 'Sonar isn’t in that server.' }); throw e; }
 
-    /* ---------- All servers ---------- */
-    if (a === 'servers' && !b && m === 'GET') {
-      const [gs, rec] = await Promise.all([botGuilds(), hgetall('sonar:servers').catch(() => ({}))]);
-      const seen = new Set();
-      const rows = gs.map(g => { seen.add(g.id); return { id: g.id, name: g.name, members: g.approximate_member_count || 0, status: (rec[g.id] && rec[g.id].status) || 'approved', erlc: false }; });
-      Object.keys(rec).forEach(id => { if (!seen.has(id) && rec[id].status === 'banned') rows.push({ id, name: rec[id].name || id, members: 0, status: 'banned', erlc: false }); });
-      return json(res, 200, { servers: rows });
-    }
-    if (a === 'servers' && ID.test(b || '') && c && m === 'POST') {
-      if (c === 'leave') await bot('DELETE', '/users/@me/guilds/' + b);
-      else if (c === 'approve' || c === 'unban') await kv('HDEL', 'sonar:servers', b);
-      else if (c === 'deny') { await bot('DELETE', '/users/@me/guilds/' + b).catch(() => {}); await kv('HDEL', 'sonar:servers', b); }
-      else if (c === 'ban') {
-        let name = ''; try { name = (await bot('GET', '/guilds/' + b)).name; } catch (e) {}
-        await setServer(b, 'banned', name);
-        await bot('DELETE', '/users/@me/guilds/' + b).catch(() => {});
-      } else return json(res, 404, {});
-      return json(res, 200, { ok: true });
+    /* ---------- Overview ---------- */
+    if (section === 'overview' && m === 'GET') {
+      const [st, rc, er] = (await kv('HMGET', key(gid), 'stats', 'recent', 'erlc')).map(parse);
+      const stats = Object.assign({ bans: 0, kicks: 0, verified: '–' }, st || {}, { erlc_linked: !!er });
+      return json(res, 200, { stats, recent: Array.isArray(rc) ? rc.slice(0, 20) : [] });
     }
 
-    /* ---------- Global bans ---------- */
-    if (a === 'bans' && !b && m === 'GET') {
-      const rec = await hgetall('sonar:bans');
-      const rows = Object.keys(rec).map(id => ({ id, user: rec[id].name && rec[id].name !== id ? rec[id].name + ' (' + id + ')' : id, reason: rec[id].reason || '—', added_by: rec[id].by, at: rec[id].at }))
-        .sort((x, y) => String(y.at).localeCompare(String(x.at)));
-      return json(res, 200, { bans: rows });
+    /* ---------- Settings (Moderation, Auto protection, Logging) ---------- */
+    if (section === 'settings' && m === 'GET') {
+      const [settings, chs] = await Promise.all([readSettings(gid), channels(gid)]);
+      return json(res, 200, { settings, channels: chs });
     }
-    if (a === 'bans' && !b && m === 'POST') {
-      const id = String(body.discord_id || '').trim(), reason = String(body.reason || '').trim().slice(0, 200) || 'Global ban';
-      if (!ID.test(id)) return json(res, 400, { message: 'Enter a valid Discord user ID.' });
-      if (id === process.env.OWNER_ID) return json(res, 400, { message: 'You can’t ban yourself.' });
-      let name = id;
-      try { const u = await bot('GET', '/users/' + id); name = u.global_name || u.username || id; }
-      catch (e) { if (e.discord === 404) return json(res, 422, { message: 'No Discord user has that ID.' }); }
-      const gs = await botGuilds();
-      const rs = await pool(gs, 10, g => bot('PUT', `/guilds/${g.id}/bans/${id}`, {}, 'Sonar global ban: ' + reason));
-      const hit = gs.filter((g, i) => rs[i].ok).map(g => g.id);
-      let old = {}; try { const v = await kv('HGET', 'sonar:bans', id); if (v) old = JSON.parse(v); } catch (e) {}
-      const guilds = Array.from(new Set([].concat(old.guilds || [], hit)));
-      await kv('HSET', 'sonar:bans', id, JSON.stringify({ name, reason, by: me.name, at: new Date().toISOString(), guilds }));
-      return json(res, 200, { ok: true, banned: hit.length, total: gs.length });
-    }
-    if (a === 'bans' && ID.test(b || '') && m === 'DELETE') {
-      let rec = {}; try { const v = await kv('HGET', 'sonar:bans', b); if (v) rec = JSON.parse(v); } catch (e) { throw e; }
-      // only lift the bans Sonar placed, never ones server staff made themselves
-      await pool(rec.guilds || [], 10, gid => bot('DELETE', `/guilds/${gid}/bans/${b}`, null, 'Sonar global ban removed'));
-      await kv('HDEL', 'sonar:bans', b);
+    if (section === 'settings' && m === 'POST') {
+      const cur = await readSettings(gid), next = Object.assign({}, cur), notes = [];
+      for (const k of Object.keys(body)) {
+        if (!(k in DEF)) continue;
+        if (k === 'log_channel_id') {
+          const id = String(body[k] || '');
+          if (!(await channels(gid)).some(c => c.id === id)) return json(res, 400, { message: 'That channel isn’t in this server.' });
+          next[k] = id;
+        } else next[k] = !!body[k];
+        if (next[k] !== cur[k]) notes.push(typeof next[k] === 'boolean' ? (next[k] ? 'turned on ' : 'turned off ') + LABEL[k] : 'changed ' + LABEL[k]);
+      }
+      await kv('HSET', key(gid), 'settings', JSON.stringify(next));
+      if (notes.length) await audit(gid, s.name, notes.join(', '));
       return json(res, 200, { ok: true });
     }
 
-    /* ---------- Broadcast ---------- */
-    if (a === 'broadcast' && m === 'POST') {
-      const text = String(body.message || '').trim();
-      if (!text) return json(res, 400, { message: 'Write a message first.' });
-      if (text.length > 2000) return json(res, 400, { message: 'Keep it under 2,000 characters.' });
-      const [gs, rec] = await Promise.all([botGuilds(), hgetall('sonar:servers').catch(() => ({}))]);
-      const targets = gs.filter(g => !(rec[g.id] && rec[g.id].status === 'banned'));
-      const rs = await pool(targets, 5, async g => {
-        const ch = await pickChannel(g); if (!ch) throw new Error('no_channel');
-        return bot('POST', `/channels/${ch}/messages`, { content: text, allowed_mentions: { parse: [] } });
-      });
-      const sent = rs.filter(r => r.ok).length;
-      return json(res, 200, { ok: true, sent, failed: targets.length - sent, total: targets.length });
+    /* ---------- ERLC link ---------- */
+    if (section === 'erlc' && m === 'GET') {
+      const er = parse(await kv('HGET', key(gid), 'erlc'));
+      return json(res, 200, er ? { linked: true, name: er.name, linked_by: er.by } : { linked: false });
+    }
+    if (section === 'erlc' && m === 'POST') {
+      const k = String(body.key || '').trim();
+      if (!k || k.length > 200) return json(res, 400, { message: 'Paste your ERLC server key.' });
+      let info = null, bad = false;
+      for (const v of ['v1', 'v2']) {
+        try {
+          const r = await fetch(`https://api.policeroleplay.community/${v}/server`, { headers: { 'Server-Key': k }, signal: AbortSignal.timeout(8000) });
+          if (r.ok) { info = await r.json(); break; }
+          if (r.status === 401 || r.status === 403 || r.status === 422) { bad = true; break; }
+        } catch (e) {}
+      }
+      if (!info) return json(res, bad ? 422 : 502, { message: bad ? 'That server key isn’t valid.' : 'Couldn’t reach ERLC. Try again.' });
+      const name = info.Name || info.name || 'ERLC server';
+      // the key is encrypted with SESSION_SECRET before it is stored
+      await kv('HSET', key(gid), 'erlc', JSON.stringify({ name, by: s.name, at: new Date().toISOString(), key: seal({ k, exp: Date.now() + 3650 * 864e5 }) }));
+      await audit(gid, s.name, 'linked the ERLC server “' + name + '”');
+      return json(res, 200, { ok: true });
+    }
+    if (section === 'erlc' && m === 'DELETE') {
+      await kv('HDEL', key(gid), 'erlc');
+      await audit(gid, s.name, 'unlinked the ERLC server');
+      return json(res, 200, { ok: true });
+    }
+
+    /* ---------- Audit log ---------- */
+    if (section === 'audit' && m === 'GET') {
+      const rows = (await kv('LRANGE', 'sonar:audit:' + gid, 0, 49)) || [];
+      return json(res, 200, { entries: rows.map(parse).filter(Boolean) });
     }
 
     return json(res, 404, {});
   } catch (e) {
     console.error(e);
     const code = [400, 404, 422, 501, 502, 503].includes(e.code) ? e.code : 502;
-    json(res, code, { message: MSG[e.message] || (e.discord === 403 ? 'Discord refused. Check Sonar’s permissions.' : 'Something went wrong. Try again.') });
+    json(res, code, { message: MSG[e.message] || 'Something went wrong. Try again.' });
   }
 };
