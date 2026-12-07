@@ -182,7 +182,11 @@ a.brand{color:inherit;text-decoration:none}
 <div class="card"><div class="scroll"><table class="tbl"><thead><tr><th>User</th><th>Reason</th><th>Added by</th><th>When</th><th></th></tr></thead><tbody id="bans"></tbody></table></div></div></section>
 
 <section class="view" id="v-owner-broadcast"><div class="hd"><div><h1>Broadcast</h1><p>Send an announcement to every server that has Sonar.</p></div><span class="tag">Owner only</span></div>
-<div class="card"><div class="row col"><div class="t"><b>Message</b><span>Posted in each server’s updates channel.</span></div><textarea class="key" id="bc" placeholder="Write your announcement…"></textarea>
+<div class="card"><div class="row col"><div class="t"><b>Announcement</b><span>Posted as an embed in each server’s #bot-updates channel, same as /globalannounce.</span></div>
+<select id="bc-type" style="width:100%"><option value="update">🆕 Update</option><option value="news">📰 News</option><option value="maintenance">🛠️ Maintenance</option><option value="important">🚨 Important</option></select>
+<input class="key" id="bc-title" maxlength="200" placeholder="Title" autocomplete="off">
+<textarea class="key" id="bc" placeholder="Write your announcement…"></textarea>
+<input class="key" id="bc-img" placeholder="Image URL (optional)" autocomplete="off">
 <div class="acts"><button class="btn p" type="button" data-act="broadcast" data-ask="Send to every server?|This posts in every server that has Sonar and can’t be undone.">Send announcement</button></div></div></div></section>
 </div></main></div>
 <div class="modal" id="modal"><div class="box"><h3 id="mt"></h3><p id="mp"></p><div><button class="btn" type="button" id="no">Cancel</button><button class="btn p" type="button" id="yes">Confirm</button></div></div></div>
@@ -302,8 +306,8 @@ addban:function(){var i=$('ban-id').value.trim(),r=$('ban-reason').value.trim();
 rmban:function(b){return api('/owner/bans/'+encodeURIComponent(b.dataset.id),{method:'DELETE'}).then(function(){LOAD['owner-bans']();return 'Ban removed ✓'})},
 sync:function(){return api('/owner/sync-commands',{method:'POST'}).then(function(){return 'Commands synced ✓'})},
 restart:function(){return api('/owner/restart',{method:'POST'}).then(function(){return 'Restarting…'})},
-broadcast:function(){var m=$('bc').value.trim();if(!m){$('bc').focus();return Promise.reject('Write a message first')}
- return api('/owner/broadcast',{method:'POST',body:{message:m}}).then(function(r){$('bc').value='';return r&&r.total!=null?'Sent to '+r.sent+' of '+r.total+' servers ✓':'Announcement sent ✓'})},
+broadcast:function(){var t=$('bc-title').value.trim(),m=$('bc').value.trim();if(!t){$('bc-title').focus();return Promise.reject('Add a title first')}if(!m){$('bc').focus();return Promise.reject('Write a message first')}
+ return api('/owner/broadcast',{method:'POST',body:{type:$('bc-type').value,title:t,message:m,image:$('bc-img').value.trim()}}).then(function(r){$('bc').value=$('bc-title').value=$('bc-img').value='';return r&&r.total!=null?'Sent to '+r.sent+' of '+r.total+' servers ✓'+(r.missing?' ('+r.missing+' have no #bot-updates)':''):'Announcement sent ✓'})},
 unlink:function(){return api('/guilds/'+S.gid+'/erlc',{method:'DELETE'}).then(function(){LOAD.erlc();return 'Server unlinked ✓'})}
 };
 var mo=$('modal'),pend=null;

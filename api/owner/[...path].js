@@ -18,12 +18,18 @@ const MSG = {
 async function readCfg() { try { const v = await kv('HGET', 'sonar:settings', 'owner'); return v ? JSON.parse(v) : {}; } catch (e) { return {}; } }
 const setServer = (id, status, name) => kv('HSET', 'sonar:servers', id, JSON.stringify({ status, name: name || '' }));
 
-async function pickChannel(g) {
-  const chs = (await bot('GET', `/guilds/${g.id}/channels`)).filter(c => c.type === 0 || c.type === 5);
-  const named = chs.find(c => /sonar|update|announce/i.test(c.name));
-  if (named) return named.id;
-  const info = await bot('GET', '/guilds/' + g.id);
-  return info.system_channel_id || (chs[0] && chs[0].id);
+const BRAND = 'Sonar Systems';
+const TYPES = {
+  update: { label: 'Update', emoji: '🆕', color: 0x6ec8ff },
+  news: { label: 'News', emoji: '📰', color: 0x9b8cff },
+  maintenance: { label: 'Maintenance', emoji: '🛠️', color: 0xfaa61a },
+  important: { label: 'Important', emoji: '🚨', color: 0xed4245 }
+};
+// Same place the bot's /globalannounce posts: the text channel with "bot-updates" in its name
+async function updatesChannel(g) {
+  const chs = await bot('GET', `/guilds/${g.id}/channels`);
+  const c = chs.find(x => x.type === 0 && String(x.name).includes('bot-updates'));
+  return c ? c.id : null;
 }
 
 module.exports = async (req, res) => {
@@ -102,19 +108,37 @@ module.exports = async (req, res) => {
       return json(res, 200, { ok: true });
     }
 
-    /* ---------- Broadcast ---------- */
+    /* ---------- Broadcast (same embed as /globalannounce, posted in each #bot-updates) ---------- */
     if (a === 'broadcast' && m === 'POST') {
-      const text = String(body.message || '').trim();
+      const T = TYPES[body.type] || TYPES.update;
+      const title = String(body.title || '').trim(), text = String(body.message || '').trim(), img = String(body.image || '').trim();
+      if (!title) return json(res, 400, { message: 'Add a title first.' });
       if (!text) return json(res, 400, { message: 'Write a message first.' });
-      if (text.length > 2000) return json(res, 400, { message: 'Keep it under 2,000 characters.' });
+      if (title.length > 200) return json(res, 400, { message: 'Keep the title under 200 characters.' });
+      if (text.length > 4000) return json(res, 400, { message: 'Keep the message under 4,000 characters.' });
+      if (img && !/^https?:\/\/\S+$/i.test(img)) return json(res, 400, { message: 'The image must be a direct link starting with http:// or https://.' });
+      const self = await bot('GET', '/users/@me');
+      const avatar = self.avatar ? `https://cdn.discordapp.com/avatars/${self.id}/${self.avatar}.png?size=256` : undefined;
+      const embed = {
+        color: T.color,
+        author: { name: `${BRAND} • ${T.label}`, icon_url: avatar },
+        title: `${T.emoji}  ${title}`,
+        description: text,
+        thumbnail: avatar ? { url: avatar } : undefined,
+        footer: { text: `${BRAND} • Protecting Servers Everyday` },
+        timestamp: new Date().toISOString(),
+        image: img ? { url: img } : undefined
+      };
       const [gs, rec] = await Promise.all([botGuilds(), hgetall('sonar:servers').catch(() => ({}))]);
       const targets = gs.filter(g => !(rec[g.id] && rec[g.id].status === 'banned'));
+      let missing = 0;
       const rs = await pool(targets, 5, async g => {
-        const ch = await pickChannel(g); if (!ch) throw new Error('no_channel');
-        return bot('POST', `/channels/${ch}/messages`, { content: text, allowed_mentions: { parse: [] } });
+        const ch = await updatesChannel(g);
+        if (!ch) { missing++; throw new Error('no_channel'); }
+        return bot('POST', `/channels/${ch}/messages`, { embeds: [embed], allowed_mentions: { parse: [] } });
       });
       const sent = rs.filter(r => r.ok).length;
-      return json(res, 200, { ok: true, sent, failed: targets.length - sent, total: targets.length });
+      return json(res, 200, { ok: true, sent, missing, failed: targets.length - sent - missing, total: targets.length });
     }
 
     return json(res, 404, {});
