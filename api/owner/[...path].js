@@ -3,7 +3,7 @@
 //   GET  /api/owner/servers             POST /api/owner/servers/:id/{leave|ban|approve|deny|unban}
 //   GET  /api/owner/bans                POST /api/owner/bans        DELETE /api/owner/bans/:id
 //   POST /api/owner/broadcast           POST /api/owner/sync-commands    POST /api/owner/restart
-const { json, requireOwner, bot, botGuilds, pool, kv, hgetall, botApi } = require('../_lib/owner');
+const { json, requireOwner, bot, botGuilds, pool, kv, hgetall } = require('../_lib/owner');
 
 const PRESENCES = ['Watching over your servers', 'Protecting ERLC servers', 'Running /help'];
 const ID = /^\d{15,22}$/;
@@ -42,7 +42,8 @@ module.exports = async (req, res) => {
     /* ---------- Bot control ---------- */
     if (a === 'overview' && m === 'GET') {
       const gs = await botGuilds(), cfg = await readCfg();
-      let st = {}; try { st = await botApi('GET', '/status'); } catch (e) {}
+      // the bot writes its ping/uptime to Redis every minute (expires by itself if the bot is down)
+      let st = {}; try { const v = await kv('GET', 'sonar:bot:status'); if (v) st = JSON.parse(v); } catch (e) {}
       return json(res, 200, {
         servers: gs.length, members: gs.reduce((n, g) => n + (g.approximate_member_count || 0), 0),
         ping: st.ping != null ? st.ping : null, uptime: st.uptime || null,
@@ -56,7 +57,8 @@ module.exports = async (req, res) => {
       await kv('HSET', 'sonar:settings', 'owner', JSON.stringify(cfg));
       return json(res, 200, { ok: true });
     }
-    if ((a === 'sync-commands' || a === 'restart') && m === 'POST') { await botApi('POST', '/' + a); return json(res, 200, { ok: true }); }
+    // the bot checks for this request every ~20 seconds, then runs it
+    if ((a === 'sync-commands' || a === 'restart') && m === 'POST') { await kv('SET', 'sonar:bot:cmd', a, 'EX', 120); return json(res, 200, { ok: true }); }
 
     /* ---------- All servers ---------- */
     if (a === 'servers' && !b && m === 'GET') {
